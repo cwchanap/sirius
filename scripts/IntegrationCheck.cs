@@ -29,6 +29,40 @@ public static class IntegrationCheck
         var regions=g.World.Buildings.GroupBy(b=>Hoshikawa.World.RegionAt(b.Position)).ToDictionary(r=>r.Key,r=>r.Count());
         Check(regions.Count==3&&regions["Hoshikawa"]==7&&regions["Old Relay Road"]==1&&regions["Komorebi"]==5,
             "seven Hoshikawa buildings, Mio's house among them, the old teahouse on the relay road and five Komorebi buildings");
+        var gravel=g.World.GetNodeOrNull<MeshInstance3D>("Freight yard gravel");
+        var gravelArrays=gravel?.Mesh is ArrayMesh gravelMesh?gravelMesh.SurfaceGetArrays(0):null;
+        var gravelVertices=gravelArrays==null?Array.Empty<Vector3>():gravelArrays[(int)Godot.Mesh.ArrayType.Vertex].AsVector3Array();
+        var gravelIndices=gravelArrays==null?Array.Empty<int>():gravelArrays[(int)Godot.Mesh.ArrayType.Index].AsInt32Array();
+        bool gravelFollows=gravelIndices.Length>0&&Enumerable.Range(0,gravelIndices.Length/3).All(i=>
+        {
+            var p=(gravelVertices[gravelIndices[3*i]]+gravelVertices[gravelIndices[3*i+1]]+gravelVertices[gravelIndices[3*i+2]])/3;
+            return Math.Abs(p.Y-Hoshikawa.World.MeshHeight(p.X,p.Z)-.03f)<.003f;
+        });
+        bool GravelCovers(Vector2 point)
+        {
+            for(int i=0;i<gravelIndices.Length;i+=3)
+            {
+                var av=gravelVertices[gravelIndices[i]];var bv=gravelVertices[gravelIndices[i+1]];var cv=gravelVertices[gravelIndices[i+2]];
+                var a=new Vector2(av.X,av.Z);var b=new Vector2(bv.X,bv.Z);var c=new Vector2(cv.X,cv.Z);
+                float ab=(b-a).Cross(point-a),bc=(c-b).Cross(point-b),ca=(a-c).Cross(point-c);
+                if(ab>=0&&bc>=0&&ca>=0||ab<=0&&bc<=0&&ca<=0)return true;
+            }
+            return false;
+        }
+        Check(gravel!=null&&gravelVertices.Length>0&&gravelFollows&&gravelVertices.Min(v=>v.X)<=558&&gravelVertices.Max(v=>v.X)>=628
+            &&gravelVertices.Min(v=>v.Z)<=-160&&gravelVertices.Max(v=>v.Z)>=-108&&!gravel.GetChildren().OfType<CollisionObject3D>().Any()
+            &&new[]{new Vector2(561.5f,-124.1f),new Vector2(561.5f,-128.1f),new Vector2(611.5f,-116.5f)}.All(GravelCovers),
+            $"the yard gravel covers the dock and Warehouse 2 floor on the rendered terrain without a collider ({gravelVertices.Length} vertices, aligned={gravelFollows})");
+        var dock=g.World.GetNodeOrNull<MeshInstance3D>("Loading dock paving");
+        var dockFaces=dock?.Mesh?.GetFaces().Select(p=>dock.ToGlobal(p)).ToArray()??Array.Empty<Vector3>();
+        bool dockFollows=dockFaces.Length>0&&Enumerable.Range(0,dockFaces.Length/3).All(i=>
+        {
+            var p=(dockFaces[3*i]+dockFaces[3*i+1]+dockFaces[3*i+2])/3;
+            return Math.Abs(p.Y-Hoshikawa.World.MeshHeight(p.X,p.Z)-.06f)<.003f;
+        });
+        Check(dock!=null&&dock.Visible&&dockFollows&&!dock.GetChildren().OfType<CollisionObject3D>().Any()
+            &&dockFaces.Min(v=>v.X)<=558&&dockFaces.Max(v=>v.X)>=564&&dockFaces.Min(v=>v.Z)<=-154&&dockFaces.Max(v=>v.Z)>=-124,
+            $"the dock paving follows terrain above the gravel and below the parcels paving (aligned={dockFollows})");
         var houses=Hoshikawa.World.Hamlet.Concat(Hoshikawa.World.KomorebiHouses).Append(Hoshikawa.World.OldTeahouse).ToArray();
         foreach(var (name,at,size,yaw,_) in houses)
         {
@@ -1256,7 +1290,7 @@ public static class IntegrationCheck
         Place(g.Player,On(new(380,-149.5f)));await Frames(2);
         Check(g.Interaction()==("",Localization.T("STATION TUNNEL").ToUpperInvariant()),"at the station's end of the tunnel E leads back");
         await Tap(Key.E);await Frames(3);
-        Check(g.ArrivalLift==0&&Math.Abs(g.CameraPitch+.45f)<.001f&&g.GetViewport().GetCamera3D().GlobalPosition.Y<25f,
+        Check(g.ArrivalLift==0&&g.Camera.Far==260&&Math.Abs(g.CameraPitch+.45f)<.001f&&g.GetViewport().GetCamera3D().GlobalPosition.Y<25f,
             $"returning while the reveal is active clears it and keeps the player's aim {g.GetViewport().GetCamera3D().GlobalPosition}");
         Check(g.Player.IsOnFloor()&&new Vector2(g.Player.GlobalPosition.X-mountainLanding.X,g.Player.GlobalPosition.Z-mountainLanding.Z).Length()<.5f&&g.Region==Hoshikawa.World.MazeName,
             $"the reveal's return lands at the Signal yard {g.Player.GlobalPosition}");
@@ -1279,7 +1313,9 @@ public static class IntegrationCheck
             &&revealCam.GlobalPosition.Y-g.Player.GlobalPosition.Y>11.5f
             &&new Vector2(g.Player.GlobalPosition.X-stationLanding.X,g.Player.GlobalPosition.Z-stationLanding.Z).Length()>1.6f,
             $"holding forward and run keeps the arrival reveal: eye {revealCam.GlobalPosition}, pitch {ActualPitch():F1}, player {g.Player.GlobalPosition}, share {g.RevealShare}");
-        Check(revealCam.Fov==59&&revealCam.Far==260,"the reveal camera keeps the gameplay field of view and far plane");
+        var revealRidge=new Vector3(660,Hoshikawa.World.Height(660,-148),-148);
+        Check(revealCam.Fov==59&&revealCam.Far>=360&&revealCam.GlobalPosition.DistanceTo(revealRidge)>260&&revealCam.IsPositionInFrustum(revealRidge),
+            $"the reveal keeps the 59-degree view and includes the distant ridge beyond the ordinary 260 m far plane ({revealCam.Far:F1} m)");
         // Real built-roof and v9 Nagoya rail tops: the reveal frustum and terrain clearance, with the oversized station footprint
         // excluded from the rays (its top sits about 6 m above the roof, so hitting it proves nothing about seeing the roof).
         var stationBody=g.World.GetNode<StaticBody3D>("Station footprint Station building");
@@ -1324,7 +1360,7 @@ public static class IntegrationCheck
         Input.MouseMode=Input.MouseModeEnum.Visible;
         // The existing fade hands the reveal to the normal follow at the player's aim while the input is still held.
         await Frames(60);Release("forward");Release("run");await Frames(5);
-        Check(g.RevealShare==0&&g.GetViewport().GetCamera3D().GlobalPosition.Y<25f&&Math.Abs(g.CameraPitch+.45f)<.001f&&Mathf.Abs(ActualPitch()-Mathf.RadToDeg(g.CameraPitch))<3f,
+        Check(g.RevealShare==0&&g.Camera.Far==260&&g.GetViewport().GetCamera3D().GlobalPosition.Y<25f&&Math.Abs(g.CameraPitch+.45f)<.001f&&Mathf.Abs(ActualPitch()-Mathf.RadToDeg(g.CameraPitch))<3f,
             $"the fade hands the reveal back to the normal follow camera at the player's aim ({ActualPitch():F1} vs {Mathf.RadToDeg(g.CameraPitch):F1})");
         await WalkTo(new(384,-146));await Frames(5);
         Check(g.Player.IsOnFloor()&&Math.Abs(g.Player.GlobalPosition.Y-19.2f)<.5f,$"the lineman's path leaves the portal shelf downhill {g.Player.GlobalPosition}");
@@ -1646,6 +1682,16 @@ public static class IntegrationCheck
         var axles=humpWagon.Body.GetNode<Node3D>("Spin").GetChildren().OfType<Node3D>().Where(n=>n.Name.ToString().StartsWith("Wheel set")).ToArray();
         var rigid=humpWagon.Body.GetNode<Node3D>("Spin").GetChildren().OfType<Node3D>().Where(n=>!n.Name.ToString().StartsWith("Wheel set")).ToArray();
         var wheels=axles.SelectMany(a=>a.GetChildren().OfType<MeshInstance3D>().Where(n=>n.Name.ToString().StartsWith("Wagon wheel"))).ToArray();
+        var hangers=axles.Select(a=>a.GetNodeOrNull<MeshInstance3D>("Wagon axle hangers")).ToArray();
+        var hangerVerts=hangers.Select(h=>h?.Mesh is ArrayMesh m?m.SurfaceGetArrays(0)[(int)Godot.Mesh.ArrayType.Vertex].AsVector3Array():Array.Empty<Vector3>()).ToArray();
+        Check(hangers.Length==4&&hangers.All(h=>h!=null&&!h.GetChildren().OfType<CollisionObject3D>().Any())
+            &&hangerVerts.All(v=>v.Any(p=>p.X<-.8f&&p.Y<.1f)&&v.Any(p=>p.X<-.8f&&p.Y>.44f)&&v.Any(p=>p.X>.8f&&p.Y<.1f)&&v.Any(p=>p.X>.8f&&p.Y>.44f)),
+            $"each moving wagon axle has two non-colliding hangers from axle level to the chassis ({hangers.Count(h=>h!=null)}/4)");
+        Check(hangerVerts.All(v=>v.Length>0&&Math.Abs(v.Min(p=>p.Y)-.09f)<.001f),"the hangers meet the axle boxes without overlapping their coplanar faces");
+        Check(wheels.Length>0&&wheels[0].MaterialOverride is StandardMaterial3D wheelMaterial
+            &&hangers.All(h=>h?.MaterialOverride is StandardMaterial3D metal&&metal.AlbedoColor.R>wheelMaterial.AlbedoColor.R+.15f),
+            "the wagon hangers use lighter metal so they read against the wheels");
+        var hangerTops=hangers.SelectMany((h,i)=>hangerVerts[i].Where(v=>v.Y>.44f).Select(v=>(Mesh:h!,Vertex:v))).ToArray();
         (float Overlap,float Lift,float Across,float Tilt) WorstContact()
         {
             var worst=(Overlap:float.MaxValue,Lift:0f,Across:1f,Tilt:0f);
@@ -1697,7 +1743,7 @@ public static class IntegrationCheck
         Check(g.Sprung.Contains(humpWagon.Name)&&launch>0&&launch<=rollStep+.001f,
             $"the first observed wagon motion is one roll step from its rest ({launch:F3} m, at most {rollStep:F3} m)");
         Place(g.Player,new(594,Hoshikawa.World.Height(594,-134.5f)+5.2f,-134.5f));
-        float worstEnd=0,worstCentre=0,overhang=0,worstOverlap=1,worstLift=0,worstAcross=1,worstTilt=0,rimLo=float.MaxValue,rimHi=float.MinValue,rigidTurn=0,slip=0;
+        float worstEnd=0,worstCentre=0,overhang=0,worstOverlap=1,worstLift=0,worstAcross=1,worstTilt=0,rimLo=float.MaxValue,rimHi=float.MinValue,rigidTurn=0,slip=0,hangerOutside=0,hangerGap=0;
         int rollSamples=0,treadSamples=0,rimTop=0,rimForward=0,rimBottom=0;
         bool rampCrossing=false;
         for(int i=0;i<520;i++)
@@ -1718,6 +1764,12 @@ public static class IntegrationCheck
             worstOverlap=Math.Min(worstOverlap,c.Overlap);worstLift=Math.Max(worstLift,c.Lift);
             worstAcross=Math.Min(worstAcross,c.Across);worstTilt=Math.Max(worstTilt,c.Tilt);treadSamples+=wheels.Length;
             rigidTurn=Math.Max(rigidTurn,rigid.Max(r=>r.Rotation.Length()));
+            var wagonSpin=b.GetNode<Node3D>("Spin");
+            foreach(var (mesh,vertex) in hangerTops)
+            {
+                var tip=wagonSpin.ToLocal(mesh.ToGlobal(vertex));
+                hangerOutside=Math.Max(hangerOutside,Math.Max(Math.Abs(tip.X)-1.5f,Math.Abs(tip.Z)-5.3f));hangerGap=Math.Max(hangerGap,Math.Abs(tip.Y-1.07f));
+            }
             // Subtract the wheel's translation: on the straight the top advances relative to the axle, and a mark near the bottom
             // travels back by approximately the axle's step (not exactly: the mark sweeps an arc over the finite frame).
             var rim=RimOffset();var axleAt=trackedAxle.GlobalPosition;var travel=axleAt-lastAxle;
@@ -1735,6 +1787,7 @@ public static class IntegrationCheck
             $"a rim swings {rimHi-rimLo:F2} m: on the straight its top advances relative to the axle in {rimForward}/{rimTop} samples and its bottom slips at most {slip:F3} m per frame ({rimBottom} samples)");
         Check(rollSamples>250&&treadSamples>1500&&worstOverlap>.03f&&worstAcross>.98f&&worstTilt<.05f&&worstLift<.06f,
             $"every tread rides the head of its own rail through the whole roll, both legs and the bend ({worstOverlap:F3} m overlap, {worstAcross:F3} across the axle, {worstTilt:F3} tilt, {worstLift:F3} m off the head, {treadSamples} samples)");
+        Check(hangerOutside<.04f&&hangerGap<.08f,$"the moving axle hangers stay under the rigid wagon chassis through the bend ({hangerOutside:F3} m outside, {hangerGap:F3} m vertical gap)");
         Check(rigidTurn<.01f,$"the wagon's body parts never turn while it rolls ({rigidTurn:F3} rad)");
         Check(worstEnd<.12f&&worstCentre<.85f&&overhang<1.2f,
             $"the wagon's ends ride Siding 2's drawn line through its bend, {worstEnd:F2} m off the rails at most and {worstCentre:F2} m of chord at the corner; past the rails' end its leading end overhangs {overhang:F2} m ({rollSamples} samples)");
