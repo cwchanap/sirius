@@ -436,6 +436,18 @@ public class StationOutsideTest
     }
 
     [TestCase]
+    public void TheForecourtsEastCornerIsLevelToTheServiceRoad()
+    {
+        // The cloud play-through found a 3-5 m ridge here, between the forecourt, the service road and the south wing, that Mio climbed
+        // and wedged on running from the Starwell toward the key. Every metre from the forecourt's end to the road, along the wing's foot
+        // and clear of the mall stair, is level floor.
+        var raised=new List<string>();
+        for(int x=528;x<=557;x++)for(int z=-83;z<=-77;z++)
+            if(!World.StationBlocked(x,z)&&(World.MazeEdge(x,z)>0||Math.Abs(World.Height(x,z)-6)>.05f))raised.Add($"({x}, {z}) {World.Height(x,z):F2} m");
+        AssertThat(raised).OverrideFailureMessage($"{raised.Count} raised metres at the forecourt's east corner, e.g. {string.Join(", ",raised.Take(5))}").IsEmpty();
+    }
+
+    [TestCase]
     public void TheStationGroundHasNoStepsAtItsJoins()
     {
         float H(Vector2 p)=>World.Height(p.X,p.Y);
