@@ -157,6 +157,9 @@ public partial class World
         ("Arcade gap west",3,0,new Vector3[]{new(441,6,-44),new(441,6,-38)}),("Arcade gap east",3,0,new Vector3[]{new(480,6,-44),new(480,6,-38)}),
         ("Bus depot north",12,0,new Vector3[]{new(548,6,-58),new(562,6,-58)}),("Bus depot",12,0,new Vector3[]{new(548,6,-34),new(562,6,-34)}),
         ("Service road",5,1.1f,new Vector3[]{new(536,6,-70),new(548,6,-76),new(562,6,-76),new(562,6,-108)}),
+        // The south wing's foot, the drawn S1 way's first leg past the jammed mall stair: without it the gap between the forecourt, the
+        // service road and the wing stood up as a 3-5 m ridge that Mio, running from the Starwell toward the key, climbed and wedged on.
+        ("South wing walk",4,0,new Vector3[]{new(524,6,-80),new(558,6,-80)}),
         ("Depot road",4,0,new Vector3[]{new(568,6,-36),new(582,6,-46),new(598,6,-64),new(612,6,-82),new(620,6,-96),new(624,6,-108)}),
         ("Freight yard south",10,0,new Vector3[]{new(568,6,-118),new(618,6,-118)}),("Freight yard",10,0,new Vector3[]{new(568,6,-132),new(618,6,-132)}),
         ("Freight yard north",10,0,new Vector3[]{new(568,6,-150),new(618,6,-150)}),("Freight yard east",4,0,new Vector3[]{new(624,6,-110),new(624,6,-158)}),
