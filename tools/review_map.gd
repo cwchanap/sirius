@@ -43,7 +43,7 @@ func review():
 		["aerial-north",Vector3(10,230,-20),Vector3(0,0,-200)],
 		["aerial-station",Vector3(504,176,-110),Vector3(504,6,-110)],
 		["aerial-station-world",Vector3(330,364,-155),Vector3(330,6,-155)],
-		["station-portal",Vector3(374,32,-149.5),Vector3(434,32,-149.5),59,260],
+		["station-portal",Vector3(374,32,-149.5),Vector3(434,32,-149.5),59,360],
 		["station-city-bearing",Vector3(381.5,22.5,-149.5),Vector3(270,55,-332)],
 		["station-forecourt",Vector3(508,8.5,-52),Vector3(496,9,-84)],
 		["station-yard",Vector3(618,8.5,-132),Vector3(592,10,-139)],

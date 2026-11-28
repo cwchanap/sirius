@@ -26,7 +26,7 @@ public partial class Game : Node3D
     // A door's arrival-only reveal: the camera rig's lift and vertical aim, blended out into the normal follow camera by the existing
     // blackout fade (held while the fade is dark, then eased to zero and dropped once the fade ends, so a later scene blackout cannot
     // bring it back). The player's own CameraPitch is never overwritten.
-    public const float RevealFade=.5f;
+    public const float RevealFade=.5f,CameraFar=260,RevealFar=360;
     public float ArrivalLift,ArrivalPitch;
     public float RevealShare=>ArrivalLift>0&&Blackout>0?Mathf.Clamp(Blackout/RevealFade,0,1):0;
     public Camera3D Camera=null!;
@@ -100,7 +100,7 @@ public partial class Game : Node3D
         }
         cameraRig=new Node3D {Position=Player.Position+Vector3.Up*1.3f};AddChild(cameraRig);
         spring=new SpringArm3D {SpringLength=7.5f,Margin=.25f,CollisionMask=1|Hoshikawa.World.CameraLayer,Shape=new SphereShape3D {Radius=.2f}};cameraRig.AddChild(spring);
-        Camera=new Camera3D {Fov=59,Near=.08f,Far=260,Current=true};spring.AddChild(Camera);
+        Camera=new Camera3D {Fov=59,Near=.08f,Far=CameraFar,Current=true};spring.AddChild(Camera);
         var layer=new CanvasLayer();AddChild(layer);Hud=new Hud {Game=this};layer.AddChild(Hud);
         foreach(string name in new[]{"swing","impact","guard","deflect","break","skill","slam","stun","hurt","jump","dodge","heal","warning","mio_attack1","mio_attack2","mio_attack3","mio_skill","mio_hurt"})
             Sounds[name]=GD.Load<AudioStreamWav>("res://assets/audio/"+name+".wav");
@@ -202,6 +202,8 @@ public partial class Game : Node3D
         Music.Want(Music.Track(Region,danger>0));
         if(ArrivalLift>0&&Blackout<=0){ArrivalLift=0;ArrivalPitch=0;}
         float reveal=RevealShare;
+        // The raised arrival sees past the ordinary far plane; hand it back with the camera's lift.
+        Camera.Far=Mathf.Lerp(CameraFar,RevealFar,reveal);
         cameraRig.Position=cameraRig.Position.Lerp(Player.GlobalPosition+Vector3.Up*(1.35f+ArrivalLift*reveal),1-Mathf.Exp(-dt*10));
         cameraRig.Rotation=new(Mathf.Lerp(CameraPitch,ArrivalPitch,reveal),CameraYaw,0);
         CameraShake=Math.Max(0,CameraShake-dt);

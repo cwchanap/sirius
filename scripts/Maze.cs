@@ -456,7 +456,10 @@ public partial class World
                     var wheel=Cylinder(axle,x<0?"Wagon wheel west "+(i+1):"Wagon wheel east "+(i+1),new(x,0,0),WagonWheelRadius,.14f,iron);
                     wheel.Rotation=new(0,0,Mathf.Pi/2);wheel.SetMeta("parked",wheel.Transform);
                 }
-                Box(axle,"Wagon axle box "+(i+1),Vector3.Zero,new(2*MainGauge+.3f,.18f,.2f),iron);
+                var axleBox=new Vector3(2*MainGauge+.3f,.18f,.2f);Box(axle,"Wagon axle box "+(i+1),Vector3.Zero,axleBox,iron);
+                // Meet the axle box at its top instead of overlapping its coplanar side faces.
+                float hanger=MainGauge+.11f,baseY=axleBox.Y/2;var size=new Vector3(.08f,WagonWheelRadius-baseY,.25f);
+                axle.AddChild(Combined("Wagon axle hangers",Mat(new("7f8983")),(new(-hanger,baseY+size.Y/2,0),size),(new(hanger,baseY+size.Y/2,0),size)));
             }
         }
         else{var barrel=Model(spin,"Barrel","village_barrel",new(span,0,0),0,new(1.3f,1.3f,1.3f));barrel.Rotation=new(0,0,Mathf.Pi/2);}

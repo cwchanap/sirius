@@ -198,14 +198,14 @@ public partial class World
         var r=new RandomNumberGenerator{Seed=8103};
         Vector3 Ground(float x,float z)=>new(x,Height(x,z),z);
         void Pad(string name,Rect2 rect,Color color)=>Mesh(this,name,new PlaneMesh{Size=rect.Size},new(rect.GetCenter().X,Height(rect.GetCenter().X,rect.GetCenter().Y)+.03f,rect.GetCenter().Y),Mat(color));
-        // A paving surface that follows Height() cell by cell, so a strip on sloped or stepped ground leaves no grass at its edges.
-        MeshInstance3D Paving(string name,float x0,float x1,float z0,float z1,float step,Color color)
+        // Match the terrain's cell diagonal so a metre-grid surface follows its rendered triangles, not just their corners.
+        MeshInstance3D Paving(string name,float x0,float x1,float z0,float z1,float step,Color color,float lift=.10f)
         {
             int nx=Mathf.CeilToInt((x1-x0)/step),nz=Mathf.CeilToInt((z1-z0)/step);
             var v=new Vector3[(nx+1)*(nz+1)];var n=new Vector3[v.Length];var uv=new Vector2[v.Length];var idx=new List<int>();
             for(int j=0;j<=nz;j++)for(int i=0;i<=nx;i++)
-            {float x=Mathf.Lerp(x0,x1,i/(float)nx),z=Mathf.Lerp(z0,z1,j/(float)nz);int k=j*(nx+1)+i;v[k]=new(x,MeshHeight(x,z)+.10f,z);n[k]=Vector3.Up;uv[k]=new(x*.2f,z*.2f);}
-            for(int j=0;j<nz;j++)for(int i=0;i<nx;i++){int a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;idx.AddRange(new[]{a,b,d,a,d,c});}
+            {float x=Mathf.Lerp(x0,x1,i/(float)nx),z=Mathf.Lerp(z0,z1,j/(float)nz);int k=j*(nx+1)+i;v[k]=new(x,MeshHeight(x,z)+lift,z);n[k]=Vector3.Up;uv[k]=new(x*.2f,z*.2f);}
+            for(int j=0;j<nz;j++)for(int i=0;i<nx;i++){int a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;idx.AddRange(new[]{a,b,c,b,d,c});}
             var arr=new Godot.Collections.Array();arr.Resize((int)Godot.Mesh.ArrayType.Max);
             arr[(int)Godot.Mesh.ArrayType.Vertex]=v;arr[(int)Godot.Mesh.ArrayType.Normal]=n;arr[(int)Godot.Mesh.ArrayType.TexUV]=uv;arr[(int)Godot.Mesh.ArrayType.Index]=idx.ToArray();
             var mesh=new ArrayMesh();mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles,arr);
@@ -241,7 +241,7 @@ public partial class World
                 }
             }
         }
-        // The paving, gravel and platforms: the terrain under each is the flat trail's, so one plane carries the surface's colour.
+        // The level trails carry the paving and platforms; the yard's gravel follows the raised loading bank.
         Pad("Forecourt paving",new Rect2(438,-82,98,36),new("b3a88d"));
         // v9's forecourt roundabout, stroked like the drawing: the path's 19 x 9 m radii, with the 4 m stroke laid square to it (2 m either
         // side), sampled on the rendered ground like the bay's paving so it follows the forecourt's cells. Visual only: no collider.
@@ -270,8 +270,8 @@ public partial class World
         }
         Pad("Arcade paving",new Rect2(438,-38,98,9),new("a2947a"));
         Pad("Depot paving",new Rect2(536,-70,38,48),new("968f7d"));
-        Pad("Freight yard gravel",new Rect2(558,-160,70,52),new("8a8377"));
-        Pad("Loading dock paving",new Rect2(558,-154,6,30),new("aca08a"));
+        Paving("Freight yard gravel",558,628,-160,-108,1,new("8a8377"),.03f);
+        Paving("Loading dock paving",558,564,-154,-124,1,new("aca08a"),.06f);
         Pad("Track bed ballast",new Rect2(426,-168,136,8),new("6d685e"));
         Box(this,"Platform 1 slab",new(494,7.25f,-159),new(136,.3f,6),stone);
         Box(this,"Platform 2 slab",new(496,7.25f,-177),new(112,.3f,10),stone);
