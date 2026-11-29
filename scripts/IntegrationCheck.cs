@@ -673,14 +673,17 @@ public static class IntegrationCheck
             .Where(b=>Prologue.Cast.Contains(b.Speaker)&&!Prologue.Unrecorded.Contains(b.Key)).ToArray();
         Check(voiced.Length>0&&voiced.All(b=>ResourceLoader.Load(b.Path) is AudioStreamMP3 mp3&&mp3.GetLength()>.5),$"each of the cast's {voiced.Length} recorded prologue lines has its Japanese voice at its beat");
         Check(g.Sounds.Count==18&&g.Sounds.Values.All(s=>s!=null&&s.GetLength()>.1)&&new[]{"attack1","attack2","attack3","skill","hurt"}.All(b=>g.Sounds.ContainsKey("mio_"+b)),"every combat sound and each of Mio's five combat shouts loads");
+        bool openingFar=true;void WatchOpening(){openingFar&=g.GetViewport().GetCamera3D().Far==Game.SceneFar;}
+        g.GetTree().ProcessFrame+=WatchOpening;
         await Frames(10);Check(g.Reveal>0&&g.Reveal<g.Dialogue.Length,"dialogue text types out");
         await Tap(Key.E);Check(g.Beat==0&&g.Reveal==g.Dialogue.Length,"the first press completes the typing line instead of skipping it");
         int presses=1;
         async Task To(int beat){while(g.Mode==GameMode.Dialogue&&g.Beat<beat&&presses<200){await Tap(Key.E);presses++;}}
-        while(g.Script.SequenceEqual(Prologue.Opening)&&presses<20){await Tap(Key.E);presses++;}
+        while(g.Script.SequenceEqual(Prologue.Opening)&&presses<20){openingFar&=g.GetViewport().GetCamera3D().Far==Game.SceneFar;await Tap(Key.E);presses++;}
+        g.GetTree().ProcessFrame-=WatchOpening;
         Check(presses==2*Prologue.Opening.Length&&g.InRoom&&!g.World.Visible&&g.Player.Visible&&g.Mode==GameMode.Dialogue&&g.Script.SequenceEqual(Prologue.Intro)&&g.Speaker=="Zero",
             $"the narration ends in Mio's room, a map of its own, where Zero wakes her ({presses} presses)");
-        Check(g.GetViewport().GetCamera3D().Far==Game.SceneFar,"the scene camera's one 500 m far holds through every shot, with no per-shot change");
+        Check(openingFar&&g.GetViewport().GetCamera3D().Far==Game.SceneFar,"the scene camera's one 500 m far holds through every shot, with no per-shot change");
         bool Sheathed()=>ActorVisual.Descendants(g.Player.Model).OfType<MeshInstance3D>().Where(m=>m.Name.ToString().StartsWith("Sword")).All(m=>!m.Visible);
         Check(g.Player.Visual.Clip=="sleep"&&g.Player.GlobalPosition.DistanceTo(g.Room!.GlobalPosition+Hoshikawa.World.Bed)<.01f&&Sheathed()&&g.Voice.Playing&&g.Voice.Stream?.ResourcePath=="res://assets/audio/voice/ja/Zero/Intro.0.mp3",
             "she sleeps on her futon, her sword left on its rack, and Zero's voice wakes her in Japanese");
@@ -692,8 +695,8 @@ public static class IntegrationCheck
             "asleep, her knees, feet and hands lie under the cover draped over her");
         // From here to the end of Yui's scene at the gate, every frame's camera step and turn within a scene is measured: past a scene's
         // first beat the camera only ever moves, never cuts, because the owner finds frequent complete view changes sickening.
-        float leap=0,turn=0;Transform3D? seen=null;
-        void Watch(){var c=g.GetViewport().GetCamera3D().GlobalTransform;if(g.Staged&&g.Beat>0&&seen is {} s){leap=Math.Max(leap,c.Origin.DistanceTo(s.Origin));turn=Math.Max(turn,Mathf.RadToDeg(c.Basis.Z.AngleTo(s.Basis.Z)));}seen=g.Staged?c:null;}
+        float leap=0,turn=0;Transform3D? seen=null;bool sceneFar=true;
+        void Watch(){if(g.Staged)sceneFar&=g.GetViewport().GetCamera3D().Far==Game.SceneFar;var c=g.GetViewport().GetCamera3D().GlobalTransform;if(g.Staged&&g.Beat>0&&seen is {} s){leap=Math.Max(leap,c.Origin.DistanceTo(s.Origin));turn=Math.Max(turn,Mathf.RadToDeg(c.Basis.Z.AngleTo(s.Basis.Z)));}seen=g.Staged?c:null;}
         g.GetTree().ProcessFrame+=Watch;
         presses=0;await To(2);Check(g.Player.Visual.Clip=="wake","at Zero's second call she sits up");
         await To(3);Check(g.Player.Visual.Clip=="terminal_sit","sitting, she lifts the terminal on her wrist to answer");
@@ -730,7 +733,7 @@ public static class IntegrationCheck
             "Yui is waving at the gate, and Mio turns to her");
         while(g.Mode==GameMode.Dialogue&&presses<400){await Tap(Key.E);presses++;}
         g.GetTree().ProcessFrame-=Watch;
-        Check(leap<.2f&&turn<6,$"the waking scene and Yui's at the gate move their camera between shots and never cut (largest step {leap:F2} m, turn {turn:F1} degrees a frame)");
+        Check(sceneFar&&leap<.2f&&turn<6,$"the waking scene and Yui's at the gate move their camera between shots, keep the {Game.SceneFar} m far plane, and never cut (largest step {leap:F2} m, turn {turn:F1} degrees a frame)");
         Check(yui.Visual.Clip=="run"&&g.Objective=="Speak to Renji at the workshop","Yui races off to the workshop");
         var gate=yui.Body.GlobalPosition;await Frames(30);
         Check(yui.Body.GlobalPosition.X<gate.X-1,"she runs west along the footpath");
@@ -1199,7 +1202,8 @@ public static class IntegrationCheck
         for(int attempt=0;attempt<3&&!regained;attempt++)
         {
             await JumpTheLip();
-            regained=g.Player.IsOnFloor()&&Math.Abs(g.Player.GlobalPosition.Y-27.5f)<.5f;
+            var p=g.Player.GlobalPosition;
+            regained=g.Player.IsOnFloor()&&p.Y>27.4f&&Math.Abs(p.Y-27.5f)<.5f&&p.X is >333.6f and <339.6f&&p.Z is >-124.6f and <-118.6f;
         }
         Check(regained,$"up to the lip and a genuine jump regains the Station overlook deck {g.Player.GlobalPosition}");
         await WalkTo(new(334.6f,-121.8f));await WalkTo(new(332.6f,-122.6f));
@@ -1501,8 +1505,8 @@ public static class IntegrationCheck
         // The gate and fence joins, the bank at a jump and dodge, and the dock's return step: the real colliders and physics.
         var s1=g.World.Parts.Single(p=>p.Name==Hoshikawa.World.S1Name);
         Check(s1.Kind=="gate"&&s1.Body is AnimatableBody3D&&s1.Body.GetChildren().OfType<CollisionShape3D>().Count()==1,"S1 is a hinged gate Part, its one leaf the only collider");
-        using(var s1Ray=PhysicsRayQueryParameters3D.Create(new(562,6.6f,-107),new(562,6.6f,-109),1))
-        {var hit=g.GetWorld3D().DirectSpaceState.IntersectRay(s1Ray);Check(hit.Count>0&&hit["collider"].As<Node>().Name==Hoshikawa.World.S1Name,"the shut S1 leaf closes the service road to the yard side");}
+        Check(new[]{560.05f,562f,563.95f}.All(x=>{using var s1Ray=PhysicsRayQueryParameters3D.Create(new(x,6.6f,-107),new(x,6.6f,-109),1);var hit=g.GetWorld3D().DirectSpaceState.IntersectRay(s1Ray);return hit.Count>0&&hit["collider"].As<Node>().Name==Hoshikawa.World.S1Name;}),
+            "the shut S1 leaf closes the full 4 m service road opening to the yard side");
         // The east and north fences meet in a 0.4 m overlap. Each is probed half a metre from the corner on its own side, and each
         // body's collider is switched off in turn: the seam depends on both, so removing either one fails rather than borrowing the other.
         var northFence=g.World.GetNode<StaticBody3D>("Station footprint Yard north fence");
@@ -1848,6 +1852,10 @@ public static class IntegrationCheck
         await Tap(Key.E);await Frames(130);
         Check(g.Opened.Contains(World.S1Name)&&Down(s1),"from the freight yard S1 opens on the mapped E, and its leaf swings out over the road");
         Check(g.ToastTitle=="SHORTCUT OPENED"&&g.Interaction().Icon!="ladder","and its prompt goes once it is open");
+        bool S1RayBlocked(float x){using var r=PhysicsRayQueryParameters3D.Create(new(x,6.6f,-109),new(x,6.6f,-107),1);return g.GetWorld3D().DirectSpaceState.IntersectRay(r).Count>0;}
+        var s1ClearSamples=Enumerable.Range(0,40).Select(i=>560.05f+i*.1f).ToArray();
+        Check(s1ClearSamples.All(x=>!S1RayBlocked(x))&&S1RayBlocked(559.95f)&&S1RayBlocked(564.05f),
+            "with S1 open its posts sit in the fence wings and the full 4 m aperture (560..564) is clear");
         // Out through the open gate onto the service road, then the arcade's pouch: the station's own, and the prologue's fourth.
         await Walk((562,-105.5f));await Frames(5);
         Check(g.Player.IsOnFloor()&&g.Player.GlobalPosition.Z>-107.6f,$"the open S1 lets her walk from the yard out onto the service road {g.Player.GlobalPosition}");

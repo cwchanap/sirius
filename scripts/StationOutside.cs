@@ -426,11 +426,11 @@ public partial class World
             Roof("Parcels door awning",557.6f,560.6f,-132.8f,-127.4f,Height(559,-130)+4.0f,.2f,Mat(new("57584f")));
             Box(this,"Parcels door lamp",new(558.7f,Height(559,-130)+3.8f,-130),new(.3f,.16f,.3f),Mat(new("ffe6b0"),1f));
         }
-        // S1, the yard's 4 m opening x 560..564 in the z -108 fence: the Cut gate's own hinged leaf, hung on the fence's east stub and
-        // barred on the service road's side. Opened from the freight yard, it swings out over the road, away from the parcels bay's mouth
-        // and from the stance that works it, and lies against the fence's line open; rest, defeat and the tunnel's travel leave it open,
-        // and Restart draws it shut.
-        Gate(S1Name,S1Gate.At,new Vector2(0,1),S1Gate.Span/2,new Vector2(562,-109.6f),new Vector2(562,-106.4f),Mathf.Pi/2,2.2f);
+        // S1, the yard's 4 m opening x 560..564 in the z -108 fence: the Cut gate's own hinged leaf, hung 0.2 m inside the fence's east
+        // wing so its 0.4 m posts sit inside the wings and both posts and open leaf leave the 4 m aperture clear, barred on the service
+        // road's side. Opened from the freight yard, it swings out over the road, away from the parcels bay's mouth and from the stance
+        // that works it, and lies against the fence's line open; rest, defeat and the tunnel's travel leave it open, and Restart draws it shut.
+        Gate(S1Name,S1Gate.At,new Vector2(0,1),S1Gate.Span/2+.2f,new Vector2(562,-109.6f),new Vector2(562,-106.4f),Mathf.Pi/2,2.2f);
         // The station's own scatter, on the hillsides beyond its floors and footprints, from its own seeded stream. The parcels bay
         // (x 557.5..561.5, z -133..-107) is kept clear, so no tree or boulder stands on the dock approach's paving.
         bool InParcelsBay(float x,float z)=>x>=557.5f&&x<=561.5f&&z>=-133&&z<=-107;

@@ -110,6 +110,7 @@ public class WildsTest
         // A diagonal between two blocked orthogonal cells is a corner cut, not a move: the direct 1.41 m step must go round.
         bool Blocked(int x,int z)=>(x==562&&z==-109)||(x==563&&z==-110);
         float d=Walk(new(562,-110),new(563,-109),Blocked);
+        AssertThat(float.IsFinite(d)).OverrideFailureMessage($"the walk round the blocked corner failed to reach ({d})").IsTrue();
         AssertThat(d).OverrideFailureMessage($"the walk cut the blocked corner in {d:F2} m").IsGreater(1.5f);
     }
     // From the village square Mio reaches no further than the cliff foot, the beach and the gorges below their falls, but for Tunnel
