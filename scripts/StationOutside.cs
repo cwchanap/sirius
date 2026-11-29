@@ -209,6 +209,17 @@ public partial class World
         ("scout",new(462,-34),0),("scout",new(512,-34),0),("scout",new(590,-55),null),("scout",new(555,-37),null),("drone",new(608,-76),null),
         ("scout",new(619,-116),180),("patrol",new(582,-131.5f),null),("patrol",new(605,-145.5f),null),("scout",new(587,-146),-60),("scout",new(608,-131.5f),null),
         ("drone",new(595,-117),null),("drone",new(606,-156),null)};
+    // One working end of the Station tunnel: the same 3.93 m setback as the rubble-filled portal model, but a plain stone doorway
+    // whose dark back stays solid. E still performs the blackout travel; no part of the tunnel itself is walkable.
+    private void OpenTunnelPortal(string name,Vector2 at,float yaw)
+    {
+        float radians=Mathf.DegToRad(yaw);var outward=new Vector2(Mathf.Sin(radians),Mathf.Cos(radians));
+        float ground=Height(at.X+outward.X*3.93f,at.Y+outward.Y*3.93f);
+        var portal=new Node3D{Name=name,Position=new(at.X-outward.X*3.93f,ground,at.Y-outward.Y*3.93f),RotationDegrees=new(0,yaw,0)};AddChild(portal);
+        Box(portal,"Tunnel darkness",new(0,2.6f,3.86f),new(3.4f,5.2f,.12f),Mat(new("090d10")),true);
+        foreach(float side in new[]{-1f,1f})Box(portal,side<0?"Tunnel portal left":"Tunnel portal right",new(side*2.35f,2.5f,3.8f),new(1.3f,5,.7f),stone,true);
+        Box(portal,"Tunnel portal lintel",new(0,5.3f,3.8f),new(6,.8f,.7f),stone,true);
+    }
     private void StationOutside()
     {
         var r=new RandomNumberGenerator{Seed=8103};
@@ -382,7 +393,7 @@ public partial class World
         var rampMesh=new MeshInstance3D{Mesh=new BoxMesh{Size=new(2.4f,.18f,rampLength)},MaterialOverride=steel};ramp.AddChild(rampMesh);
         ramp.Basis=new Basis(Vector3.Right,Mathf.Atan2(CraneRampRise,CraneRampRun));
         // The tunnel's east portal in the hillside, its label, and the same label over the Signal yard's mouth.
-        Piece("Station tunnel portal","tunnel_portal",new(377-3.93f,Height(377,-149.5f),-149.5f),90);
+        OpenTunnelPortal("Station tunnel east mouth",new(377,-149.5f),90);
         Label(this,"STATION TUNNEL",new(373.2f,Height(377,-149.5f)+4.4f,-149.5f),Gold,27);
         Label(this,"STATION TUNNEL",new(133,Height(134,-176)+2.6f,-176),Gold,27);
         // The Forecourt Starwell, its well lit and rested at as the villages' are.
