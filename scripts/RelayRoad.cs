@@ -42,10 +42,10 @@ public partial class World
     // width, built on first use: the tables live in three files, whose static fields initialize in no set order.
     public static IEnumerable<(string Name,float Half,float Paint,Vector3[] Points)> AllTrails=>Trails.Concat(MazeTrails).Concat(StationTrails);
     // Flat, since Height() runs the whole table at every point and the maze's 1 m ground has it run a few hundred thousand times.
-    private readonly record struct Reach(float Ax,float Az,float Dx,float Dz,float Inverse,float Ay,float Dy,float Half,float Paint,bool Maze);
+    private readonly record struct Reach(float Ax,float Az,float Dx,float Dz,float Inverse,float Ay,float Dy,float Half,float Paint,bool Maze,float MinX,float MaxX,float MinZ,float MaxZ);
     private static Reach[]? cut;
     private static Reach[] Cut=>cut??=Trails.Select(t=>(Trail:t,Maze:false)).Concat(MazeTrails.Select(t=>(Trail:t,Maze:true))).Concat(StationTrails.Select(t=>(Trail:t,Maze:true))).SelectMany(p=>p.Trail.Points.Zip(p.Trail.Points.Skip(1),
-        (a,b)=>new Reach(a.X,a.Z,b.X-a.X,b.Z-a.Z,1/((b.X-a.X)*(b.X-a.X)+(b.Z-a.Z)*(b.Z-a.Z)),a.Y,b.Y-a.Y,p.Trail.Half,p.Trail.Paint,p.Maze))).ToArray();
+        (a,b)=>new Reach(a.X,a.Z,b.X-a.X,b.Z-a.Z,1/((b.X-a.X)*(b.X-a.X)+(b.Z-a.Z)*(b.Z-a.Z)),a.Y,b.Y-a.Y,p.Trail.Half,p.Trail.Paint,p.Maze,Math.Min(a.X,b.X),Math.Max(a.X,b.X),Math.Min(a.Z,b.Z),Math.Max(a.Z,b.Z)))).ToArray();
     // How far (x, z) lies from a reach's line, and the level at its nearest point.
     private static float Gap(in Reach r,float x,float z,out float level)
     {
@@ -105,7 +105,14 @@ public partial class World
         bool east=x>HalfWidth;
         if(!east&&(z>-13||z<RelayNorth+2))return Math.Abs(x-RoadX(z));
         float gap=!east&&z<RelayNorth+12?Math.Abs(x-RoadX(z)):9;
-        foreach(ref readonly var r in Cut.AsSpan())if(r.Paint>0)gap=Math.Min(gap,Gap(r,x,z,out _)-r.Paint+2);
+        foreach(ref readonly var r in Cut.AsSpan())
+        {
+            if(r.Paint<=0)continue;
+            // A reach farther than this cannot lower the running minimum; its bounds reject the rest before their square root.
+            float near=gap+r.Paint-2;
+            if(x<r.MinX-near||x>r.MaxX+near||z<r.MinZ-near||z>r.MaxZ+near)continue;
+            gap=Math.Min(gap,Gap(r,x,z,out _)-r.Paint+2);
+        }
         return gap;
     }
     // How far (x, z) lies outside the nearest floor, the maze's, the river's bank and Cedar Pass included: under 0 on a floor, over 2.8 on

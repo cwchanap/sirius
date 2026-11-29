@@ -41,6 +41,20 @@ public class TerrainTest
         AssertThat(bare).OverrideFailureMessage($"no road paint at z {string.Join(", ",bare)}").IsEmpty();
     }
     [TestCase]
+    public void RoadPaintIncludesEveryPaintedTrailReach()
+    {
+        static float Reference(float x,float z)
+        {
+            bool east=x>World.HalfWidth;
+            if(!east&&(z>-13||z<World.RelayNorth+2))return Math.Abs(x-World.RoadX(z));
+            float gap=!east&&z<World.RelayNorth+12?Math.Abs(x-World.RoadX(z)):9;
+            foreach(var trail in World.AllTrails.Where(t=>t.Paint>0))gap=Math.Min(gap,World.Near(trail.Points,x,z).Gap-trail.Paint+2);
+            return gap;
+        }
+        foreach(float x in new[]{-64f,-31f,0f,28f,64f,65f,104f,240f,372f,508f,628f})foreach(float z in new[]{20f,-12f,-20f,-80f,-160f,-176f,-190f,-260f})
+            AssertThat(World.RoadGap(x,z)).OverrideFailureMessage($"road paint at {x},{z}").IsEqualApprox(Reference(x,z),.0001f);
+    }
+    [TestCase]
     public void RegionsRunSouthToNorthInOrder()
     {
         var regions=Span(World.SouthEdge,World.NorthEdge,1).Select(z=>World.RegionAt(new Vector3(0,0,z))).Aggregate(new List<string>(),(seen,r)=>{if(seen.LastOrDefault()!=r)seen.Add(r);return seen;});
