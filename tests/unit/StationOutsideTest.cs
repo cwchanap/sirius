@@ -413,7 +413,7 @@ public class StationOutsideTest
         AssertThat(wagons.All(w=>w.Size==new Vector2(11,3.2f)&&w.High==3.2f)).IsTrue();
         AssertThat(World.StationSidings.Length).IsEqual(5);
         AssertThat(World.StationSidings.Where(s=>s.Points[^1]==new Vector3(624,6,-138.5f)).Count()).IsEqual(4);
-        AssertThat(World.StationSidings.Last().Points[^1]).IsEqual(new Vector3(634,6,-147));
+        AssertThat(World.StationSidings.Last().Points[^1]).IsEqual(new Vector3(627,6,-141.05f));
     }
 
     [TestCase]
@@ -491,8 +491,8 @@ public class StationOutsideTest
     public void TheCraneIsApproachedOnTheGroundButTheCraneCellIsNoFloodEndpoint()
     {
         AssertThat(World.CraneCell).IsEqual(new Vector2(593.5f,-138.75f));
-        AssertThat(World.CraneRampFoot).IsEqual(new Vector2(594,-126));
-        AssertThat(World.CraneRampTop).IsEqual(new Vector2(594,-136.75f));
+        AssertThat(World.CraneRampFoot).IsEqual(new Vector2(593.5f,-126));
+        AssertThat(World.CraneRampTop).IsEqual(new Vector2(593.5f,-136.75f));
         float slope=Mathf.RadToDeg(Mathf.Atan2(World.CraneRampRise,World.CraneRampRun));
         AssertThat(slope).OverrideFailureMessage($"the crane ramp climbs {slope:F1} degrees").IsLess(40);
         AssertThat(World.MazeEdge(World.CraneRampFoot.X,World.CraneRampFoot.Y)).IsLess(0);
@@ -566,6 +566,11 @@ public class StationOutsideTest
         float rearX=wagon.From.X+World.WagonSpan*Mathf.Abs(first.Y);
         AssertThat(rearX).OverrideFailureMessage($"the parked rear reaches x {rearX:F2}; the east fence's face stands at 627.60").IsLess(627.6f);
         AssertThat(World.RunPoint(wagonFrom,wagonTo,wagon.Bend,World.WagonLong).At.DistanceTo(wagon.Bend!.Value)).IsLess(1.6f);
+        // The parked wagon is a live body, not a footprint row, so the flood's blocked predicate carries its own box: solid over the
+        // body, clear in the yard beside it.
+        var (parkedAt,_)=World.ParkedWagon;
+        AssertThat(World.StationBlocked(parkedAt.X,parkedAt.Y)).OverrideFailureMessage("the parked hump wagon is missing from the flood").IsTrue();
+        AssertThat(World.StationBlocked(616,-134)).OverrideFailureMessage("the wagon's box blocks the yard beside it").IsFalse();
         // The hump is a bed under the wheels, not a block around them: 12 cm of ballast, below the wheels' 17 cm and the chassis.
         var hump=World.StationObstacles.Single(o=>o.Name=="Hump");
         AssertThat(hump.High).IsEqual(.12f);

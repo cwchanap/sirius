@@ -1331,7 +1331,7 @@ public static class IntegrationCheck
             gap=hit.Count>0?g.GetViewport().GetCamera3D().GlobalPosition.DistanceTo((Vector3)hit["position"]):float.PositiveInfinity;
             return hit.Count==0;
         }
-        var shell=World.StationObstacles.Single(o=>o.Name=="Station building");float roofY=World.Height(shell.At.X,shell.At.Y)+7+1.4f;
+        var shell=World.StationObstacles.Single(o=>o.Name=="Station building");float roofY=World.StationFootprint(shell).Low+7+1.4f;
         var roofA=new Vector3(shell.At.X+2,roofY,shell.At.Y);var roofB=new Vector3(shell.At.X+56,roofY,shell.At.Y);
         Vector3 NagoyaRailTop(int track)
         {

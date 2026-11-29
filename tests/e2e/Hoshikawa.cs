@@ -27,7 +27,7 @@ static class Hoshikawa
     public static Task PressEscape(E2EGame game)=>Key(game,Escape,false);
     public static Task PressE(E2EGame game)=>Key(game,E,true);
     // The opening is skipped the way a player does it: Enter begins the journey, Escape skips the narration and then the waking scene,
-    // E at the door takes Mio out of her room (World.RoomAt + World.Door), and Escape skips Yui's scene at the gate.
+    // E at the door takes Mio out of her room (World.RoomAt + World.RoomDoor), and Escape skips Yui's scene at the gate.
     public static async Task StartPlaying(E2EGame game)
     {
         await PressEnter(game);await game.WaitForPropertyAsync(Root,"Mode",Dialogue);
