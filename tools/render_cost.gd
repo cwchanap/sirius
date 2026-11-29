@@ -58,9 +58,10 @@ func run():
 	print("RENDER station-portal sample=reveal-window supplementary=true sample_frames=",REVEAL_FRAMES," eye=",reveal_cam.global_position," pitch_deg=",reveal_pitch," blackout=",snapped(game.get("Blackout"),.01)," share=",snapped(game.get("RevealShare"),.01)," draws=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," prims=",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," cpu_ms_median=",reveal_cpu," fps=",Engine.get_frames_per_second())
 	var landing=mio.global_position
 	var aim=float(game.get("CameraPitch"))
-	for i in range(SETTLE_FRAMES):
-		if game.get("Blackout")==0 and game.get("ArrivalLift")==0: break
+	var waited=0.0
+	while (game.get("Blackout")>0 or game.get("ArrivalLift")>0) and waited<5.0:
 		await process_frame
+		waited+=root.get_process_delta_time()
 	assert(game.get("Blackout")==0 and game.get("ArrivalLift")==0,"the portal transition did not finish")
 	for i in range(SETTLE_FRAMES): await process_frame
 	var eye=reveal_cam.global_position
