@@ -2,7 +2,7 @@ extends SceneTree
 
 # The map's edges and waters: the sea and its capes, the river mouths, both rivers' falls, gorges and headwaters, the Cedar River's outlet
 # and the mountain walls; then Hoshikawa Station from above (north up, with its extent printed) and at ground level from its arrival
-# portal, forecourt, yard, warehouse stair, parcels bay and the parcels approach's final turn and both of its sides.
+# portal, both working tunnel mouths, forecourt, yard, warehouse stair, parcels bay and the parcels approach's final turn and both of its sides.
 # Writes artifacts/map/NAME.png; -- --out=<subdir> --only=sea-from-shrine,aerial-south
 func _initialize():
 	call_deferred("review")
@@ -44,6 +44,8 @@ func review():
 		["aerial-station",Vector3(504,176,-110),Vector3(504,6,-110)],
 		["aerial-station-world",Vector3(330,364,-155),Vector3(330,6,-155)],
 		["station-portal",Vector3(374,32,-149.5),Vector3(434,32,-149.5),59,360],
+		["station-tunnel-west-eye",Vector3(132.4,18.2,-176),Vector3(137.1,18.0,-176)],
+		["station-tunnel-east-eye",Vector3(381.8,21.7,-149.5),Vector3(377,21.4,-149.5)],
 		["station-city-bearing",Vector3(381.5,22.5,-149.5),Vector3(270,55,-332)],
 		["station-forecourt",Vector3(508,8.5,-52),Vector3(496,9,-84)],
 		["station-yard",Vector3(618,8.5,-132),Vector3(592,10,-139)],

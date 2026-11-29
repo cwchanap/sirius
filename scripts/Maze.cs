@@ -207,13 +207,14 @@ public partial class World
         // The wayside shrine on its terrace over the Court, its torii at the head of the stone steps.
         ShrineHall("Wayside shrine",new(92,-124.5f),180);Torii(Ground(96,-135.5f),0,"Wayside torii");
         foreach(var (x,z) in new[]{(90.2f,-128.6f),(93.8f,-128.6f),(87.5f,-156.5f),(96.5f,-153.5f)})StoneLantern(this,Ground(x,z));
-        // The old road's tunnel at the Court's east end, the forest railway's at either end of its line and again where it comes out at the
-        // East yard, and the main line's Station tunnel at the Signal yard's east end, each fallen in: one Tripo portal,
-        // its rubble-filled arch on its own +Z face and 3.93 m of rock behind it that the cliff swallows. (x, z) is its front, 1.5 m out from
-        // the cliff's foot as the arch is set back in it, and the yaw its way out, square to the cliff, which at the line's west end runs
-        // askew across it, so the line bends into that arch.
-        foreach(var (x,z,yaw) in new[]{(103.5f,-159f,-90f),(161.3f,-167.8f,75f),(285.8f,-171f,-90f),(338.6f,-172f,90f),(137.1f,-176f,-90f)})
+        // The old road's tunnel at the Court's east end and the forest railway's at either end of its line and again where it comes out at the
+        // East yard, each fallen in: one Tripo portal, its rubble-filled arch on its own +Z face and 3.93 m of rock behind it that the cliff
+        // swallows. (x, z) is its front, 1.5 m out from the cliff's foot as the arch is set back in it, and the yaw its way out, square to the
+        // cliff, which at the line's west end runs askew across it, so the line bends into that arch. The main line's cleared Station tunnel
+        // at the Signal yard's east end is the working doorway below, not one of these dead ends.
+        foreach(var (x,z,yaw) in new[]{(103.5f,-159f,-90f),(161.3f,-167.8f,75f),(285.8f,-171f,-90f),(338.6f,-172f,90f)})
         {var face=Ground(x+3.93f*Mathf.Sin(Mathf.DegToRad(yaw)),z+3.93f*Mathf.Cos(Mathf.DegToRad(yaw)));Piece("Tunnel portal","tunnel_portal",new(x-3.93f*Mathf.Sin(Mathf.DegToRad(yaw)),face.Y,z-3.93f*Mathf.Cos(Mathf.DegToRad(yaw))),yaw);}
+        OpenTunnelPortal("Station tunnel west mouth",new(137.1f,-176),-90);
         foreach(var (x,z,size,turn) in new[]{(101.4f,-164,1.4f,.9f),(101.8f,-154.6f,1.2f,1.4f)})Boulder("Tunnel rubble",x,z,size,turn);
         // The Row, an abandoned street of houses, three to a side, facing each other across it.
         foreach(var (x,z,yaw,style) in new[]{(216f,-121.5f,180f,"kura"),(228f,-122.5f,180f,"farmhouse"),(250f,-121.5f,180f,"clinic"),(212f,-140.5f,0f,"kura"),(226f,-140.5f,0f,"teahouse"),(251.5f,-140.5f,0f,"kura")})

@@ -51,7 +51,7 @@ A `NU1900` NuGet audit-endpoint warning on build is expected and not a regressio
 $GODOT_MONO --path . -- --play --capture=res://artifacts/village.png
 # viewpoint flags: --overview --combat-view --portrait --portrait-close --komorebi --pass-view --title-view
 $GODOT_MONO --path . --script res://tools/review_valley.gd        # landscape captures, the relay road's eight among them (overwrites artifacts/countryside/)
-$GODOT_MONO --path . --script res://tools/review_map.gd           # the map's edges and waters (sea and capes, river mouths, falls, gorges, headwaters, cliffs, two fog-free aerials) and Hoshikawa Station (north-up aerials with their extent, the portal, city bearing, forecourt, yard/gantry, warehouse stair and parcels bay); -- --out=<subdir> --only=sea-from-shrine
+$GODOT_MONO --path . --script res://tools/review_map.gd           # the map's edges and waters (sea and capes, river mouths, falls, gorges, headwaters, cliffs, two fog-free aerials) and Hoshikawa Station (north-up aerials with their extent, the portal, both working tunnel mouths at eye level, city bearing, forecourt, yard/gantry, warehouse stair and parcels bay); -- --out=<subdir> --only=sea-from-shrine
 $GODOT_MONO --path . --script res://tools/review_revamp.gd        # environment close-ups, eaves spring camera, dialogue background, each house front/oblique/eaves; -- --out=<subdir> --only=house-kura-front,eaves-kura
 $GODOT_MONO --path . --script res://tools/review_hamlet.gd        # Hoshikawa captures; -- --out=<subdir> --only=square,overview
 $GODOT_MONO --path . --script res://tools/review_arrangement.gd   # building/prop placement

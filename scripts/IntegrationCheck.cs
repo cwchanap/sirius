@@ -63,6 +63,19 @@ public static class IntegrationCheck
         Check(dock!=null&&dock.Visible&&dockFollows&&!dock.GetChildren().OfType<CollisionObject3D>().Any()
             &&dockFaces.Min(v=>v.X)<=558&&dockFaces.Max(v=>v.X)>=564&&dockFaces.Min(v=>v.Z)<=-154&&dockFaces.Max(v=>v.Z)>=-124,
             $"the dock paving follows terrain above the gravel and below the parcels paving (aligned={dockFollows})");
+        var collapsedPortals=ActorVisual.Descendants(g.World).OfType<MeshInstance3D>().Where(m=>m.Mesh.ResourcePath.StartsWith("res://assets/models/tunnel_portal.glb")).ToArray();
+        bool OpenMouth(string name,Vector2 at)
+        {
+            var portal=g.World.GetNodeOrNull<Node3D>(name);var dark=portal?.GetNodeOrNull<MeshInstance3D>("Tunnel darkness");
+            if(portal==null||dark?.Mesh is not BoxMesh box)return false;
+            var frame=new[]{"Tunnel portal left","Tunnel portal right","Tunnel portal lintel"}.Select(n=>portal.GetNodeOrNull<MeshInstance3D>(n)).ToArray();
+            return new Vector2(dark.GlobalPosition.X,dark.GlobalPosition.Z).DistanceTo(at)<.5f&&box.Size.X>=3.3f&&box.Size.Y>=4f&&box.Size.Z<=.2f
+                &&dark.MaterialOverride is StandardMaterial3D{AlbedoColor.R:<.1f,AlbedoColor.G:<.1f,AlbedoColor.B:<.15f}
+                &&ActorVisual.Descendants(dark).OfType<CollisionShape3D>().Any(s=>s.Shape is BoxShape3D solid&&solid.Size.X>=3.3f&&solid.Size.Y>=4f)
+                &&frame.All(n=>n?.Mesh is BoxMesh);
+        }
+        Check(collapsedPortals.Length==4&&OpenMouth("Station tunnel west mouth",new(137.1f,-176))&&OpenMouth("Station tunnel east mouth",new(377,-149.5f)),
+            "the two working Station tunnel mouths are stone-framed dark openings, while only the four collapsed portals keep the rubble-filled arch");
         var houses=Hoshikawa.World.Hamlet.Concat(Hoshikawa.World.KomorebiHouses).Append(Hoshikawa.World.OldTeahouse).ToArray();
         foreach(var (name,at,size,yaw,_) in houses)
         {
