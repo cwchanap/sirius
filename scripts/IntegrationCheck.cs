@@ -1554,7 +1554,7 @@ public static class IntegrationCheck
         Check(g.Player.IsOnFloor()&&Math.Abs(g.Player.GlobalPosition.Y-6.2f)<.45f&&g.Player.GlobalPosition.X<560.5f,
             $"the parcels bay's fence turns the door's approach behind S1, in from the gate's side {g.Player.GlobalPosition}");
         // The future parcels key door's 2.2 m proximity: in-bay reach from inside, and no stance north of the return within reach.
-        Place(g.Player,On(new(558.8f,-131.7f)));await Frames(10);
+        Place(g.Player,On(new(559.2f,-131.7f)));await Frames(10);
         Check(g.Player.IsOnFloor()&&g.Player.GlobalPosition.Z>-132.8f&&new Vector2(g.Player.GlobalPosition.X-558,g.Player.GlobalPosition.Z+130).Length()<2.2f,
             $"the parcels approach is used from inside the bay, within the door's reach {g.Player.GlobalPosition}");
         Place(g.Player,On(new(558.8f,-133.5f)));await Frames(10);
