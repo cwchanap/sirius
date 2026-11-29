@@ -32,7 +32,7 @@ public partial class World
     // The anchors named by the approved drawings, in world (x, z). The parcels key is where the v9 first walk enters the old signal room
     // (local 188, 33.5) and the arcade pouch on its side loop's shop row (local 98, -88.6).
     public static readonly Vector2 StationPortal=new(377,-149.5f),Forecourt=new(508,-70),ParcelsDoor=new(558,-130),
-        CraneCell=new(593.5f,-138.75f),CraneRampFoot=new(594,-126),ParcelsKey=new(618,-153.5f),ArcadePouch=new(528,-31.4f),GarageCell=new(565,-30);
+        CraneCell=new(593.5f,-138.75f),CraneRampFoot=new(593.5f,-126),ParcelsKey=new(618,-153.5f),ArcadePouch=new(528,-31.4f),GarageCell=new(565,-30);
     // v9's forecourt roundabout: maps.py draws rx 19 m / ry 9 m with a 4 m stroke centred on that path, so 42 x 22 m outside and
     // 34 x 14 m inside. Width and Depth are the stroke's outer extents and Band its width, measured square to the path; the ellipse
     // is paving with no collider and no footprint row, and the duty roster is the signal room's non-interactive north-wall placeholder.
@@ -43,7 +43,7 @@ public partial class World
     public const float CraneRise=6,CraneRampRun=10.75f,CraneRampRise=6.1f;
     // The bridge deck's own level, where the crane's cell stands.
     public static float CraneDeck=>Height(CraneCell.X,CraneCell.Y)+CraneRise;
-    public static readonly Vector2 CraneRampTop=new(594,-136.75f);
+    public static readonly Vector2 CraneRampTop=new(593.5f,-136.75f);
     // The warehouse's yard-facing stair: from the yard at (611,-124) up 1.35 m over 2 m (34 degrees) to its north door at (611,-122),
     // the only way onto the bank and to the v9 sleeper inside Warehouse 2. The stairwell's side walls keep the bank's apron out of reach.
     public static readonly (Vector2 Bottom,Vector2 Top) WarehouseStair=(new(611,-124),new(611,-122));
@@ -119,8 +119,8 @@ public partial class World
         new("Wagon 5",new(583.5f,-149),new(11,3.2f),3.2f),new("Wagon 6",new(604.5f,-149),new(11,3.2f),3.2f),
         new("Gantry leg west",new(590,-138.5f),new(.7f,.7f),6),new("Gantry leg east",new(597,-138.5f),new(.7f,.7f),6),
     };
-    // Whether a 1 m cell at (x, z) lies in a solid footprint. The square overlap, not its centre, so a fence thinner than a cell still
-    // bars the cell it stands on; S1 is skipped when the test opens the gate.
+    // Whether a 1 m cell at (x, z) lies in a solid footprint or under the parked hump wagon. The square overlap, not its centre, so a
+    // fence thinner than a cell still bars the cell it stands on; S1 is skipped when the test opens the gate.
     public static bool StationBlocked(float x,float z,bool s1Open=false)
     {
         foreach(var o in StationObstacles)
@@ -128,7 +128,9 @@ public partial class World
             if(o.Gate&&s1Open)continue;
             if(x+.5f>o.At.X-o.Size.X/2&&x-.5f<o.At.X+o.Size.X/2&&z+.5f>o.At.Y-o.Size.Y/2&&z-.5f<o.At.Y+o.Size.Y/2)return true;
         }
-        return false;
+        // The hump wagon's own 2.9 x 11 m body, parked across the yard's drawn walk; a 1 m cell counts within half a cell of it.
+        var (mid,along)=ParkedWagon;var d=new Vector2(x-mid.X,z-mid.Y);
+        return Math.Abs(d.Dot(along))<=WagonLong/2+.5f&&Math.Abs(d.Dot(new Vector2(-along.Y,along.X)))<=WagonSpan+.5f;
     }
     public static bool StationBlocked(string name,float x,float z)
     {
@@ -171,13 +173,14 @@ public partial class World
     };
     // The maze's trails and the station's share the carving rule and Tunnel Mountain's robot reach.
     public static IEnumerable<(string Name,float Half,float Paint,Vector3[] Points)> SiteTrails=>MazeTrails.Concat(StationTrails);
-    // The four drawn sidings from x 570 to the hump at (624,-138.5), converging there, and the drawn continuation to (634,-147).
+    // The four drawn sidings from x 570 to the hump at (624,-138.5), converging there, and the drawn continuation cut at the yard's
+    // east fence (x 627): past it the hillside climbs 6 m in 6 m, so there is no rail bed there to lay.
     public static readonly (string Name,Vector3[] Points)[] StationSidings={
         ("Siding 1",new Vector3[]{new(570,6,-128),new(612,6,-128),new(624,6,-138.5f)}),
         ("Siding 2",new Vector3[]{new(570,6,-135),new(612,6,-135),new(624,6,-138.5f)}),
         ("Siding 3",new Vector3[]{new(570,6,-142),new(612,6,-142),new(624,6,-138.5f)}),
         ("Siding 4",new Vector3[]{new(570,6,-149),new(612,6,-149),new(624,6,-138.5f)}),
-        ("Hump line",new Vector3[]{new(624,6,-138.5f),new(634,6,-147)}),
+        ("Hump line",new Vector3[]{new(624,6,-138.5f),new(627,6,-141.05f)}),
     };
     // The station's own rolling loads, the same World.Parts rows and Traps.cs rules the maze's use: each parked at From, the head of its
     // run, until Mio comes within 2.4 m of To, its foot. The wagon follows Siding 2's own drawn line, bent at (612,-135): 44.50 m, the
@@ -187,6 +190,16 @@ public partial class World
     // 11 m of siding ahead of the head, both ends staying on the rails as it rolls.
     public static readonly (string Name,string Kind,Vector2 From,Vector2 To,Vector2? Bend)[] StationLoads={
         ("Station oil drums","barrels",new(386,-138),new(377,-132.5f),null),("Hump wagon","wagon",new(624,-138.5f),new(580,-135),new(612,-135))};
+    // The hump wagon's parked body, for the flood's walkability: a load is not a footprint row, but its 11 m box lies across the
+    // yard's drawn walk. Centre and the unit vector from its trailing end on the run's head to its leading end, from Load()'s own data.
+    // StationLoads[1] is the Hump wagon row.
+    public static readonly (Vector2 Mid,Vector2 Along) ParkedWagon=WagonPark(new(StationLoads[1].From.X,0,StationLoads[1].From.Y),
+        new(StationLoads[1].To.X,0,StationLoads[1].To.Y),StationLoads[1].Bend);
+    private static (Vector2 Mid,Vector2 Along) WagonPark(Vector3 head,Vector3 foot,Vector2? bend)
+    {
+        var rear=RunPoint(head,foot,bend,0).At;var front=RunPoint(head,foot,bend,WagonLong).At;
+        return ((rear+front)*.5f,(front-rear).Normalized());
+    }
     // Hoshikawa Station's robots, in the same shape as the maze's and spawned by the same loop: three patrols, eight scouts (four dormant
     // until Mio comes near), six drones, at v9's posts. They carry Enemy.Maze too, so the day-one relay mission never counts them, but they
     // guard no lock-in yard: the station's rows have none, and Yard stays null. v9 gives the sleepers' posts and their sleeping state, not
@@ -276,36 +289,38 @@ public partial class World
         Paving("Freight yard gravel",558,628,-160,-108,1,new("8a8377"),.03f);
         Paving("Loading dock paving",558,564,-154,-124,1,new("aca08a"),.06f);
         Pad("Track bed ballast",new Rect2(426,-168,136,8),new("6d685e"));
-        Box(this,"Platform 1 slab",new(494,7.25f,-159),new(136,.3f,6),stone);
-        Box(this,"Platform 2 slab",new(496,7.25f,-177),new(112,.3f,10),stone);
+        Box(this,"Platform 1 slab",new(494,Height(494,-159)-.15f,-159),new(136,.3f,6),stone);
+        Box(this,"Platform 2 slab",new(496,Height(496,-177)-.15f,-177),new(112,.3f,10),stone);
         int track=0;
-        foreach(var (z,level) in new[]{(-169.5f,6.3f),(-184.5f,6.3f)})
+        foreach(float z in new[]{-169.5f,-184.5f})
         {
             track++;
-            foreach(float side in new[]{-.72f,.72f})Box(this,$"Nagoya track {track} {(side<0?"north":"south")} rail",new(496,level+.16f,z+side),new(136,.1f,.07f),Mat(new("6f6a62")));
+            foreach(float side in new[]{-.72f,.72f})Box(this,$"Nagoya track {track} {(side<0?"north":"south")} rail",new(496,Height(496,z)+.16f,z+side),new(136,.1f,.07f),Mat(new("6f6a62")));
         }
         // The old local train, fenced in on track 1 beyond S5: a backdrop, not walked.
-        Box(this,"Old local train",new(481,8.05f,-164.2f),new(98,3.3f,3.4f),Mat(new("8e9aa0")));
-        foreach(float x in new[]{436,449,462,475,488,501,514,527})Box(this,"Train window",new(x,8.6f,-162.45f),new(8,.9f,.12f),Mat(new("354046")));
-        Box(this,"Train skirt",new(481,6.7f,-164.2f),new(98,.5f,3.5f),Mat(new("3e4649")));
+        float trainY=Height(481,-164.2f);
+        Box(this,"Old local train",new(481,trainY+1.75f,-164.2f),new(98,3.3f,3.4f),Mat(new("8e9aa0")));
+        foreach(float x in new[]{436,449,462,475,488,501,514,527})Box(this,"Train window",new(x,trainY+2.3f,-162.45f),new(8,.9f,.12f),Mat(new("354046")));
+        Box(this,"Train skirt",new(481,trainY+.4f,-164.2f),new(98,.5f,3.5f),Mat(new("3e4649")));
         // The old line's own rails and sleepers from the portal down its bends, through S5 and the track bed to its east end.
         Track("Old line",StationTrails.Single(t=>t.Name=="Old line").Points);
         // The station's shell: a solid footprint under four walls and a roof, its main doors barred from inside and the parcels door
-        // on the yard's side, both shut this chapter.
-        var shell=StationObstacles.Single(o=>o.Name=="Station building");float y=Height(shell.At.X,shell.At.Y);
+        // on the yard's side, both shut this chapter. The walls are seated on the lowest ground under the footprint, so their feet meet
+        // the forecourt and the service road however the ground falls across the 128 x 72 m pad.
+        var shell=StationObstacles.Single(o=>o.Name=="Station building");float baseY=StationFootprint(shell).Low;
         float x0=shell.At.X-shell.Size.X/2,x1=shell.At.X+shell.Size.X/2,z0=shell.At.Y-shell.Size.Y/2,z1=shell.At.Y+shell.Size.Y/2;
         var wall=Mat(new("c6beaa"));var dark=Mat(new("34383a"));
-        Box(this,"Station south wall west",new((x0+488)/2,y+3.5f,z1),new(488-x0,7,1),wall);
-        Box(this,"Station south wall east",new((504+x1)/2,y+3.5f,z1),new(x1-504,7,1),wall);
-        Box(this,"Station north wall",new(shell.At.X,y+3.5f,z0),new(shell.Size.X,7,1),wall);
-        Box(this,"Station west wall",new(x0,y+3.5f,(z0+z1)/2),new(1,7,shell.Size.Y),wall);
-        Box(this,"Station east wall",new(x1,y+3.5f,(z0+z1)/2),new(1,7,shell.Size.Y),wall);
-        Roof("Station roof",x0-1,x1+1,z0-1,z1+1,y+7,1.4f);
-        Box(this,"Station main doors",new(496,y+2.2f,z1+.15f),new(16,4.4f,.3f),dark);
-        Box(this,"Station door bar",new(496,y+2.4f,z1+.35f),new(15.4f,.2f,.2f),Mat(new("7d7568")));
-        Roof("Station entrance canopy",x0+16,x1-16,z1-1,z1+5,y+4.6f,.25f,Mat(new("5d5f58")));
-        var sign=Label(this,"HOSHIKAWA STATION",new(496,y+5.6f,z1+.4f),Gold,40);sign.Billboard=BaseMaterial3D.BillboardModeEnum.Disabled;
-        Box(this,"Parcels door",new(x1+.65f,Height(x1+.6f,-130)+1.7f,-130),new(.3f,3.2f,3),dark);
+        Box(this,"Station south wall west",new((x0+488)/2,baseY+3.5f,z1),new(488-x0,7,1),wall);
+        Box(this,"Station south wall east",new((504+x1)/2,baseY+3.5f,z1),new(x1-504,7,1),wall);
+        Box(this,"Station north wall",new(shell.At.X,baseY+3.5f,z0),new(shell.Size.X,7,1),wall);
+        Box(this,"Station west wall",new(x0,baseY+3.5f,(z0+z1)/2),new(1,7,shell.Size.Y),wall);
+        Box(this,"Station east wall",new(x1,baseY+3.5f,(z0+z1)/2),new(1,7,shell.Size.Y),wall);
+        Roof("Station roof",x0-1,x1+1,z0-1,z1+1,baseY+7,1.4f);
+        Box(this,"Station main doors",new(496,baseY+2.2f,z1+.15f),new(16,4.4f,.3f),dark);
+        Box(this,"Station door bar",new(496,baseY+2.4f,z1+.35f),new(15.4f,.2f,.2f),Mat(new("7d7568")));
+        Roof("Station entrance canopy",x0+16,x1-16,z1-1,z1+5,baseY+4.6f,.25f,Mat(new("5d5f58")));
+        var sign=Label(this,"HOSHIKAWA STATION",new(496,baseY+5.6f,z1+.4f),Gold,40);sign.Billboard=BaseMaterial3D.BillboardModeEnum.Disabled;
+        Box(this,"Parcels door",new(x1+.65f,baseY+1.7f,-130),new(.3f,3.2f,3),dark);
         // The forecourt's clock tower and shelter, the shops and the arcade's canopy.
         var clock=StationObstacles.Single(o=>o.Name=="Clock tower");float clockY=Height(clock.At.X,clock.At.Y);
         Box(this,"Clock tower shaft",new(clock.At.X,clockY+4,clock.At.Y),new(5,8,5),wall);
@@ -357,12 +372,12 @@ public partial class World
         bridge.AddChild(new CollisionShape3D{Shape=new BoxShape3D{Size=new(7,.2f,4)}});
         bridge.AddChild(new MeshInstance3D{Mesh=new BoxMesh{Size=new(7,.2f,4)},MaterialOverride=steel});
         // The south rail splits round the ramp, which enters through the gap; the north edge is open for the one-way drop. Each rail is
-        // solid to 1.5 m over the deck: higher than her jump clears, so the ramp and the north edge are the only ways off the bridge.
+        // solid to 1.4 m over the deck: higher than her jump clears, so the ramp and the north edge are the only ways off the bridge.
         foreach(var (name,x) in new[]{("Gantry parapet south west",-2.3f),("Gantry parapet south east",2.3f)})Box(bridge,name,new(x,.75f,1.9f),new(2.2f,1.5f,.12f),steel,true);
         foreach(var (name,x) in new[]{("Gantry end rail west",-3.4f),("Gantry end rail east",3.4f)})Box(bridge,name,new(x,.75f,0),new(.12f,1.5f,4),steel,true);
         // The ramp's 6.1 m rise over 10.75 m: its top end meets the bridge's south edge at z -136.75, a tenth over the 12 m deck.
         float rampLength=Mathf.Sqrt(CraneRampRun*CraneRampRun+CraneRampRise*CraneRampRise);
-        var ramp=new StaticBody3D{Name="Gantry ramp",Position=new(594,Height(594,CraneRampFoot.Y)+CraneRampRise/2,(CraneRampFoot.Y+CraneRampTop.Y)/2),CollisionMask=0};AddChild(ramp);
+        var ramp=new StaticBody3D{Name="Gantry ramp",Position=new(CraneRampFoot.X,Height(CraneRampFoot.X,CraneRampFoot.Y)+CraneRampRise/2,(CraneRampFoot.Y+CraneRampTop.Y)/2),CollisionMask=0};AddChild(ramp);
         ramp.AddChild(new CollisionShape3D{Shape=new BoxShape3D{Size=new(2.4f,.18f,rampLength)}});
         var rampMesh=new MeshInstance3D{Mesh=new BoxMesh{Size=new(2.4f,.18f,rampLength)},MaterialOverride=steel};ramp.AddChild(rampMesh);
         ramp.Basis=new Basis(Vector3.Right,Mathf.Atan2(CraneRampRise,CraneRampRun));
@@ -391,7 +406,7 @@ public partial class World
             body.AddChild(new CollisionShape3D{Shape=new BoxShape3D{Size=new(o.Size.X,tall,o.Size.Y)}});
             if(o.Name==S5Name)body.AddChild(new MeshInstance3D{Mesh=new BoxMesh{Size=new(o.Size.X,tall,o.Size.Y)},MaterialOverride=Mat(new("5c4a36"))});
             else if(o.Name!="Station building"&&o.Name!="Clock tower"&&!o.Name.StartsWith("Parcels bay"))Box(this,"Station "+o.Name,new(o.At.X,low+tall/2,o.At.Y),new(o.Size.X,tall,o.Size.Y),
-                o.Name.StartsWith("Parcels bay")?wall:o.Name.Contains("fence")||o.Name.Contains("wall")||o.Name.Contains("strip")?Mat(new("6b625a")):o.Name.StartsWith("Dead bus")?Mat(new("7d5a44")):o.Name.StartsWith("Wagon")?Mat(new("5b4434")):o.Name.StartsWith("Gantry leg")?steel:stone);
+                o.Name.Contains("fence")||o.Name.Contains("wall")||o.Name.Contains("strip")?Mat(new("6b625a")):o.Name.StartsWith("Dead bus")?Mat(new("7d5a44")):o.Name.StartsWith("Wagon")?Mat(new("5b4434")):o.Name.StartsWith("Gantry leg")?steel:stone);
         }
         // Warehouse 2's west-wall service door is that wall's two jamb rows, 2 m apart at z -117..-115, under this lintel whose own solid
         // closes the wall above the 2.4 m opening; it is the only way from the warehouse's floor onto the bank's western apron.
@@ -418,11 +433,11 @@ public partial class World
                 Box(this,"Parcels return railing post "+i,new(x,bayLow+1.15f,ret.At.Y),new(.08f,1.3f,.08f),steel);
             }
             foreach(float railY in new[]{bayLow+1.15f,bayLow+1.7f})Box(this,"Parcels return railing rail "+railY,new(ret.At.X,railY,ret.At.Y),new(ret.Size.X+.2f,.06f,.06f),steel);
-            Box(this,"Parcels wall plinth",new(558.55f,6.25f,-121),new(.5f,.5f,22.4f),Mat(new("b6ae9a")));
-            Box(this,"Parcels door lintel",new(558.6f,9.55f,-130),new(.5f,.2f,3.4f),Mat(new("b6ae9a")));
-            Box(this,"Parcels door jamb north",new(558.6f,7.85f,-128.4f),new(.5f,3.5f,.2f),Mat(new("b6ae9a")));
-            Box(this,"Parcels door jamb south",new(558.6f,7.85f,-131.6f),new(.5f,3.5f,.2f),Mat(new("b6ae9a")));
-            Box(this,"Parcels door threshold",new(558.6f,6.24f,-130),new(.5f,.18f,3.4f),Mat(new("8f8677")));
+            Box(this,"Parcels wall plinth",new(558.55f,baseY+.25f,-121),new(.5f,.5f,22.4f),Mat(new("b6ae9a")),true);
+            Box(this,"Parcels door lintel",new(558.6f,baseY+3.55f,-130),new(.5f,.2f,3.4f),Mat(new("b6ae9a")));
+            Box(this,"Parcels door jamb north",new(558.6f,baseY+1.85f,-128.4f),new(.5f,3.5f,.2f),Mat(new("b6ae9a")),true);
+            Box(this,"Parcels door jamb south",new(558.6f,baseY+1.85f,-131.6f),new(.5f,3.5f,.2f),Mat(new("b6ae9a")),true);
+            Box(this,"Parcels door threshold",new(558.6f,baseY+.24f,-130),new(.5f,.18f,3.4f),Mat(new("8f8677")));
             Roof("Parcels door awning",557.6f,560.6f,-132.8f,-127.4f,Height(559,-130)+4.0f,.2f,Mat(new("57584f")));
             Box(this,"Parcels door lamp",new(558.7f,Height(559,-130)+3.8f,-130),new(.3f,.16f,.3f),Mat(new("ffe6b0"),1f));
         }

@@ -404,7 +404,7 @@ public partial class World
     // so nothing of it starts or rolls inside the hump's 12 cm bed. Its axles ride the rails themselves (MainGauge apart) while the body
     // spans the chord, and its hit volume stops at the body's top: length is not height.
     public const float WagonLong=11,WagonSpan=1.45f,WagonWheelBottom=.17f,WagonWheelRadius=.45f,WagonHitTop=3.5f;
-    // The four axles' stations along the run, in metres behind the leading end: two bogies, two axles each.
+    // The four axles' stations along the run, in metres ahead of the trailing end: two bogies, two axles each.
     // The nose overhangs the rail end by 1 m at the break; the leading tread must still be over the head until then.
     public static readonly float[] WagonAxles={1f,2.7f,8.3f,10f};
     private void Load(string name,string kind,Vector2 a,Vector2 b,Vector2? bend=null)
@@ -417,8 +417,7 @@ public partial class World
         var park=head;
         if(kind=="wagon")
         {
-            var rear=World.RunPoint(head,foot,bend,0).At;var front=World.RunPoint(head,foot,bend,WagonLong).At;
-            var mid=(rear+front)*.5f;park=new Vector3(mid.X,Height(mid.X,mid.Y),mid.Y);yaw=Mathf.Atan2(front.X-rear.X,front.Y-rear.Y);
+            var (mid,along)=World.WagonPark(head,foot,bend);park=new Vector3(mid.X,Height(mid.X,mid.Y),mid.Y);yaw=Mathf.Atan2(along.X,along.Y);
         }
         var body=new StaticBody3D{Name=name,Position=park,Rotation=new(0,yaw,0),CollisionMask=0};AddChild(body);
         // The wagon's own box is its body, long down the track; every other load's is the roll it turns on.
@@ -481,8 +480,9 @@ public partial class World
         var hinge=at-across*reach;
         var leaf=new AnimatableBody3D{Name=name,Position=new(hinge.X,floor,hinge.Y),CollisionMask=0};AddChild(leaf);
         leaf.AddChild(new CollisionShape3D{Position=new(0,high/2,reach),Shape=new BoxShape3D{Size=new(.24f,high,2*reach)}});
-        // The Tripo leaf (5.12 m along its X, hinged at -X, barred on both faces) stretched along the leaf's Z from the hinge.
-        Model(leaf,"Gate leaf","cut_gate",new(0,0,reach),-90,new(1.3f,1.3f,1.3f)).Scale=new(2*reach/5.12f,1.2f,1.2f);
+        // The Tripo leaf (5.12 x 2.7 m, hinged at -X, barred on both faces) stretched along the leaf's Z from the hinge and its height
+        // scaled to `high`, so a low gate's leaf does not loom over its collider and posts.
+        Model(leaf,"Gate leaf","cut_gate",new(0,0,reach),-90,new(1.3f,1.3f,1.3f)).Scale=new(2*reach/5.12f,high/2.7f,1.2f);
         foreach(float s in new[]{-reach,reach}){var post=at+across*s;Box(this,"Gate post",new(post.X,floor+(high+.4f)/2,post.Y),new(.4f,high+.4f,.4f),Mat(new("4a3a2c")),true);}
         var gate=new Part(name,"gate",leaf,new(from.X,floor,from.Y),new(to.X,floor,to.Y),0,open,yaw);
         gate.Swing(0);Parts.Add(gate);
