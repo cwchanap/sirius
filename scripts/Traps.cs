@@ -31,7 +31,7 @@ public partial class Game
                 if(f>=1){giving.Remove(t.Name);body.Visible=false;}
             }
             if(!t.Rolls)continue;
-            if(!Sprung.Contains(t.Name)&&Flat(t.To-mio)<2.4f){Sprung.Add(t.Name);rolling[t.Name]=0;((StaticBody3D)t.Body).CollisionLayer=0;Sound("slam");CameraShake=.12f;}
+            if(!Sprung.Contains(t.Name)&&Flat(t.To-mio)<2.4f&&Math.Abs(mio.Y-t.To.Y)<2){Sprung.Add(t.Name);rolling[t.Name]=0;((StaticBody3D)t.Body).CollisionLayer=0;Sound("slam");CameraShake=.12f;}
             if(!rolling.TryGetValue(t.Name,out float run))continue;
             float length=t.PathLength;run=Math.Min(length,run+Roll*dt);rolling[t.Name]=run;
             Vector2 at,along;
@@ -39,7 +39,7 @@ public partial class Game
             // Long ahead, so the body spans a bend instead of cutting it. Every other load is a point at its own centre.
             if(t.Long>0){var rear=t.PathPoint(run);var front=t.PathPoint(run+t.Long);at=(rear.At+front.At)*.5f;along=(front.At-rear.At).Normalized();}
             else{var here=t.PathPoint(run);at=here.At;along=here.Along;}
-            var p=new Vector3(at.X,Hoshikawa.World.Height(at.X,at.Y),at.Y);t.Body.GlobalPosition=p;t.Body.Rotation=new(0,Mathf.Atan2(along.X,along.Y),0);
+            var p=new Vector3(at.X,Mathf.Lerp(t.From.Y,t.To.Y,run/length),at.Y);p.Y=Floor(p);t.Body.GlobalPosition=p;t.Body.Rotation=new(0,Mathf.Atan2(along.X,along.Y),0);
             var spin=t.Body.GetNode<Node3D>("Spin");
             if(t.Long>0)foreach(var node in spin.GetChildren())
             {

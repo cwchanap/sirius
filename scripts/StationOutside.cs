@@ -374,7 +374,7 @@ public partial class World
         // The freight yard's four sidings, drawn from x 570 to the hump at (624,-138.5) and on to (634,-147), converging as v9 draws them.
         foreach(var siding in StationSidings)Track(siding.Name,siding.Points);
         // The station's two rolling loads, through the maze's own Load() and Traps.cs rules.
-        foreach(var (n,k,from,to,bend) in StationLoads)Load(n,k,from,to,bend);
+        foreach(var (n,k,from,to,bend) in StationLoads)Load(this,n,k,Ground(from.X,from.Y),Ground(to.X,to.Y),bend);
         // The gantry over the sidings: two legs, the bridge deck with its crane cell, and the ramp up from the yard's floor. The legs are
         // StationObstacles rows, so their colliders and the test's blocked cells are the same footprint; the deck and ramp are bodies of
         // their own, so the 2D flood only knows the ramp's foot.

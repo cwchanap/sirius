@@ -48,6 +48,9 @@ Chinese is Taiwan usage (臺灣用語): 軟體, 網路, 資訊, 號誌, 影片, 
 | Parcels door (the station's, on the freight yard's side) | 荷物室の扉 | 行李房門 |
 | Parcels key (the old signal room's) | 荷物室の鍵 | 行李房鑰匙 |
 | Arcade (the station's covered shop row) | アーケード | 拱廊 |
+| Main doors (the station's front doors onto the forecourt, with their shutter) | 正面口 | 正門 |
+| Forecourt (the square in front of the station's main doors) | 駅前広場 | 站前廣場 |
+| Grand stair (from the concourse up to the station's 2F) | 大階段 | 大樓梯 |
 | engawa (veranda) | 縁側 | 緣廊 |
 
 ## Game terms
