@@ -101,26 +101,28 @@ public partial class World
     {
         var p=new Vector2(x,z);float best=float.MaxValue,near=0;int segment=0;
         (float Gap,float T) Near(int i){Vector2 a=new(course[i].X,course[i].Z),b=new(course[i+1].X,course[i+1].Z);float t=Mathf.Clamp((p-a).Dot(b-a)/(b-a).LengthSquared(),0,1);return (p.DistanceTo(a.Lerp(b,t)),t);}
-        for(int i=0;i<course.Length-1;i++){var (gap,t)=Near(i);if(gap<best){best=gap;near=t;segment=i;}}
+        int reaches=course.Length-1;Span<float> gaps=stackalloc float[reaches],ts=stackalloc float[reaches];
+        for(int i=0;i<reaches;i++){var (gap,t)=Near(i);gaps[i]=gap;ts[i]=t;if(gap<best){best=gap;near=t;segment=i;}}
         int first=Fall(course[segment],course[segment+1])?segment+(near<.5f?-1:1):segment,last=first;
         while(first>0&&!Fall(course[first-1],course[first]))first--;
         while(last<course.Length-2&&!Fall(course[last+1],course[last+2]))last++;
-        // Sums over the run (0) and over every reach (1).
-        float run=0,soft=float.MaxValue;var from=new float[2];var smooth=new float[2];var weights=new float[2];
-        for(int i=0;i<course.Length-1;i++)
+        // Sums over the nearest run and over every reach.
+        float run=0,soft=float.MaxValue,fromRun=0,fromAll=0,smoothRun=0,smoothAll=0,weightRun=0,weightAll=0;
+        for(int i=0;i<reaches;i++)
         {
             float length=new Vector2(course[i+1].X-course[i].X,course[i+1].Z-course[i].Z).Length();
             if(!Fall(course[i],course[i+1]))
             {
-                var (gap,t)=Near(i);float w=1/(gap*gap*gap*gap+1e-3f),y=Mathf.Lerp(course[i].Y,course[i+1].Y,t);
-                for(int k=i>=first&&i<=last?0:1;k<2;k++){from[k]+=w*(run+t*length);smooth[k]+=w*y;weights[k]+=w;}
+                float gap=gaps[i],t=ts[i],w=1/(gap*gap*gap*gap+1e-3f),y=Mathf.Lerp(course[i].Y,course[i+1].Y,t),at=run+t*length;
+                if(i>=first&&i<=last){fromRun+=w*at;smoothRun+=w*y;weightRun+=w;}
+                fromAll+=w*at;smoothAll+=w*y;weightAll+=w;
                 if(i>=first&&i<=last){float h=Math.Max(4-Math.Abs(gap-soft),0)/4;soft=Math.Min(gap,soft)-h*h;}
             }
             run+=length;
         }
         // Away from the floor the run gives way to the whole course, so a fall's step fades out across the walls by 20 m.
         float all=Mathf.SmoothStep(8,20,best);
-        return (best,Mathf.Lerp(course[segment].Y,course[segment+1].Y,near),segment,Mathf.Lerp(from[0]/weights[0],from[1]/weights[1],all),Mathf.Lerp(smooth[0]/weights[0],smooth[1]/weights[1],all),soft);
+        return (best,Mathf.Lerp(course[segment].Y,course[segment+1].Y,near),segment,Mathf.Lerp(fromRun/weightRun,fromAll/weightAll,all),Mathf.Lerp(smoothRun/weightRun,smoothAll/weightAll,all),soft);
     }
     // The water level beside (x, z) outside the play area, if any: the sea's, or a river's within its gorge.
     private static float? WaterOutside(float x,float z)
