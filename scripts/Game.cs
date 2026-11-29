@@ -70,7 +70,7 @@ public partial class Game : Node3D
     public override void _Ready()
     {
         Localization.Initialize(OS.GetCmdlineUserArgs());Volume.Initialize(OS.GetCmdlineUserArgs());InputBindings();
-        World=new World();AddChild(World);
+        World=new World();AddChild(World);Station=World.Station();AddChild(Station);World.Merge(Station);
         Player=new Player {Game=this,Position=new(0,.12f,31)};AddChild(Player);
         foreach(var (homes,kind) in new[]{(Hoshikawa.World.PatrolHomes,Enemy.Patrol),(Hoshikawa.World.ScoutHomes,Enemy.Scout),(Hoshikawa.World.DroneHomes,Enemy.Drone)})for(int i=0;i<homes.Length;i++)
         {
@@ -91,10 +91,17 @@ public partial class Game : Node3D
             var enemy=new Enemy {Game=this,Home=p,Position=p,Index=Enemies.Count+1,Kind=kind switch {"patrol"=>Enemy.Patrol,"scout"=>Enemy.Scout,_=>Enemy.Drone},Maze=true,Sleeps=sleeps,Reach=Hoshikawa.World.Room(at)};
             Enemies.Add(enemy);AddChild(enemy);
         }
-        // Outside World, whose static meshes are baked: each save point's light over its well.
-        foreach(var (place,well) in Hoshikawa.World.SavePoints)
+        // And the station inside's, each on its floor, its reach its room's.
+        foreach(var (kind,floor,at,sleeps) in Hoshikawa.World.InsideRobots)
         {
-            var mouth=new Vector3(well.X,Hoshikawa.World.Height(well.X,well.Y)+1.15f,well.Y);
+            var p=Hoshikawa.World.StationPoint(at,floor)+Vector3.Up*.1f;
+            var enemy=new Enemy {Game=this,Home=p,Position=p,Index=Enemies.Count+1,Kind=kind switch {"patrol"=>Enemy.Patrol,"scout"=>Enemy.Scout,_=>Enemy.Drone},Maze=true,Sleeps=sleeps,Reach=Hoshikawa.World.StationReach(at,floor)};
+            Enemies.Add(enemy);AddChild(enemy);
+        }
+        // Outside World, whose static meshes are baked: each save point's light over its well.
+        for(int i=0;i<Hoshikawa.World.SavePoints.Length;i++)
+        {
+            var (place,well,_)=Hoshikawa.World.SavePoints[i];var mouth=new Vector3(well.X,Hoshikawa.World.SavePointLevel(i)+1.15f,well.Y);
             var glow=Glow(this,"Save point glow "+place,new QuadMesh(),mouth,Fx(Hoshikawa.World.Jade,1.6f,Soft,true));glow.Scale=Vector3.One*1.6f;savePointGlows.Add(glow);
             AddChild(new OmniLight3D {Name="Save point light "+place,Position=mouth,LightColor=Hoshikawa.World.Jade,LightEnergy=1.4f,OmniRange=5});
         }
@@ -114,6 +121,7 @@ public partial class Game : Node3D
         if(args.Contains("--overview")){Player.GlobalPosition=new(0,2,49);CameraPitch=-.5f;spring.SpringLength=13;CameraYaw=-.18f;}
         if(args.Contains("--portrait")){Player.GlobalPosition=new(0,.1f,23);CameraYaw=Mathf.Pi;CameraPitch=-.13f;spring.SpringLength=3.2f;}
         if(args.Contains("--portrait-close")){Player.GlobalPosition=new(0,.1f,23);CameraYaw=Mathf.Pi+.45f;CameraPitch=-.09f;spring.SpringLength=2.1f;Camera.Fov=37;}
+        if(args.Contains("--station")){QuestStage=Quest.Beyond;EnterStation("PARCELS DOOR");}
         if(args.Contains("--komorebi")){Player.GlobalPosition=new(0,Hoshikawa.World.Height(0,-235)+.1f,-235);CameraPitch=-.3f;spring.SpringLength=11;}
         if(args.Contains("--pass-view")){Player.GlobalPosition=new(Hoshikawa.World.RoadX(-199),Hoshikawa.World.Height(Hoshikawa.World.RoadX(-199),-199)+.1f,-199);CameraPitch=-.27f;spring.SpringLength=10;}
         Stage();fov=Camera.Fov;Hud.RefreshMenu();GD.Print($"HOSHIKAWA_READY buildings={World.Buildings.Count} residents={World.Residents.Count} patrols={Patrols.Count()} scouts={Enemies.Count(e=>e.Kind==Enemy.Scout)} drones={Enemies.Count(e=>e.Kind==Enemy.Drone)}");
@@ -191,7 +199,9 @@ public partial class Game : Node3D
             {
                 previousRegion=Region;Toast(Region.ToUpperInvariant(),seconds:3.5f);
             }
-            if(Locked!=null&&(Locked.Dead||Locked.GlobalPosition.DistanceTo(Player.GlobalPosition)>22))Locked=null;
+            if(Locked!=null&&(Locked.Dead||Locked.GlobalPosition.DistanceTo(Player.GlobalPosition)>22||!SameFloor(Locked)))Locked=null;
+            // Leg 1 ends, for now, at the grand stair's bars, once the main doors are open.
+            if(!barred&&Opened.Contains("Main doors")&&Player.GlobalPosition.DistanceTo(Hoshikawa.World.StationPoint(Hoshikawa.World.StairBars,Hoshikawa.World.F1))<4){barred=true;Toast("TO BE CONTINUED",seconds:6);}
             Traps(dt);Cull();
             if(Locked!=null)
             {var to=Locked.GlobalPosition-Player.GlobalPosition;CameraYaw=Mathf.LerpAngle(CameraYaw,Mathf.Atan2(-to.X,-to.Z),dt*3.8f);}
@@ -240,16 +250,16 @@ public partial class Game : Node3D
     public void Die(){Mode=GameMode.Defeated;Input.MouseMode=Input.MouseModeEnum.Visible;Hud.RefreshMenu();}
     public void Retry()
     {
-        ExitRoom();Player.Visible=true;Player.Respawn();Locked=null;danger=0;Regroup();Arm();
+        ExitRoom();Player.Visible=true;Player.Respawn();ShowStation(InsideStation);Locked=null;danger=0;Regroup();Arm();
         CameraYaw=0;ArrivalLift=0;ArrivalPitch=0;FreezeAnimations(false);Start();
         // The checkpoint's first visible frame follows her at once, and the region it stands in is already the one the frame reads, so the
         // checkpoint's toast is not replaced by a region change from wherever she fell.
         cameraRig.Position=Player.GlobalPosition+Vector3.Up*1.35f;previousRegion=Region;
-        var at=Hoshikawa.World.SavePoints[RestedAt].At;Toast(Hoshikawa.World.InMaze(at.X,at.Y)?"BACK AT THE STARWELL":"BACK AT THE VILLAGE");
+        var at=Hoshikawa.World.SavePoints[RestedAt].At;Toast(Hoshikawa.World.InMaze(at.X,at.Y)||Hoshikawa.World.InsideStation(at.X,at.Y)?"BACK AT THE STARWELL":"BACK AT THE VILLAGE");
     }
     public void Restart()
     {
-        QuestStage=Quest.Renji;Heard.Clear();Log.Clear();foreach(var e in Enemies)e.Reset();
+        QuestStage=Quest.Renji;Heard.Clear();Log.Clear();barred=false;foreach(var e in Enemies)e.Reset();
         opening?.Kill();Opened.Clear();Cleared.Clear();RestedAt=0;foreach(var s in World.Parts.Where(p=>p.Shortcut))s.Swing(s.Closed);World.ClearRockfall(false);
         foreach(var pickup in World.Pickups)pickup.Node.Visible=true;Player.Inventory.Reset();
         Player.Growth.Reset();
@@ -258,11 +268,21 @@ public partial class Game : Node3D
     // Recovering at the village or resting at the save point sends every robot home and brings back the scouts and drones Mio shut down;
     // the patrols stay down, because the mission counts them.
     private void Regroup(){foreach(var e in Enemies)if(!e.Dead||e.Kind!=Enemy.Patrol)e.Reset();}
-    public bool AtSavePoint=>Hoshikawa.World.SavePoints.Any(p=>new Vector2(Player.GlobalPosition.X,Player.GlobalPosition.Z).DistanceTo(p.At)<2.4f);
+    // On its own floor: the station's floors share their x and z.
+    private int SavePointHere
+    {
+        get
+        {
+            var p=Player.GlobalPosition;
+            for(int i=0;i<Hoshikawa.World.SavePoints.Length;i++)if(new Vector2(p.X,p.Z).DistanceTo(Hoshikawa.World.SavePoints[i].At)<2.4f&&Math.Abs(p.Y-Hoshikawa.World.SavePointLevel(i))<2)return i;
+            return -1;
+        }
+    }
+    public bool AtSavePoint=>SavePointHere>=0;
     // The save point rests Mio and opens its screen, where she levels up and trades; play stays frozen under it.
     public void Rest()
     {
-        int at=Array.FindIndex(Hoshikawa.World.SavePoints,p=>new Vector2(Player.GlobalPosition.X,Player.GlobalPosition.Z).DistanceTo(p.At)<2.4f);if(at>=0)RestedAt=at;
+        int at=SavePointHere;if(at>=0)RestedAt=at;
         Player.Rest();Regroup();Arm();Sound("heal");
         Mode=GameMode.Rest;Input.MouseMode=Input.MouseModeEnum.Visible;FreezeAnimations(true);Hud.RefreshMenu();
     }
@@ -280,7 +300,7 @@ public partial class Game : Node3D
     // station, Beyond sends her after the parcels key and then to the parcels door; anywhere else the station road east still stands.
     public bool AtStation=>Region==Hoshikawa.World.StationName;
     public bool HoldsParcelsKey=>Player.Inventory.Count("parcels_key")>0;
-    public string Objective=>InRoom?MendPhone?"Mend Renji's telephone":"Head outside":QuestStage switch
+    public string Objective=>InRoom?MendPhone?"Mend Renji's telephone":"Head outside":InsideStation?StationObjective:QuestStage switch
     {
         Quest.Renji or Quest.Morning=>"Speak to Renji at the workshop",
         Quest.Road=>"Clear the old relay road",
@@ -290,18 +310,19 @@ public partial class Game : Node3D
         Quest.Handover=>"Bring Renji his telephone",
         Quest.Home=>"Go home and rest",
         Quest.Rockfall=>"Meet the others at the rockfall",
-        Quest.Beyond=>!AtStation?"Take the station road east":HoldsParcelsKey?"Reach the parcels door":"Find the parcels key",
+        Quest.Beyond=>!AtStation?"Take the station road east":Opened.Contains("Main doors")?"Climb the grand stair":HoldsParcelsKey?"Reach the parcels door":"Find the parcels key",
         _=>"Take the station road east"
     };
     public string ObjectiveText=>F(Objective,ErrandsDone);
-    public Vector3 ObjectivePosition=>InRoom?Room!.GlobalPosition+(MendPhone?Hoshikawa.World.Telephone:Hoshikawa.World.RoomDoor):QuestStage switch
+    public Vector3 ObjectivePosition=>InRoom?Room!.GlobalPosition+(MendPhone?Hoshikawa.World.Telephone:Hoshikawa.World.RoomDoor):InsideStation?StationObjectivePosition:QuestStage switch
     {
         Quest.Road=>Patrols.FirstOrDefault(e=>!e.Dead)?.GlobalPosition??World.RelayPosition,
         Quest.Relay=>World.RelayPosition,
         Quest.Ready=>Errands.Where(e=>!Heard.Contains(e.Scene)).Select(e=>e.By=="Telephone"?Doorstep:Actor(e.By).Body.GlobalPosition).MinBy(p=>p.DistanceTo(Player.GlobalPosition)),
         Quest.Home=>Doorstep,
-        // On the station the marker is the key's own pickup until she carries it, the parcels door after; back in the mountain, the mouth.
-        Quest.Beyond=>!AtStation?World.MazeEnd:HoldsParcelsKey?Hoshikawa.World.DoorPoint(World.ParcelsDoorRow):World.Pickups.Single(p=>p.Item=="parcels_key").Node.GlobalPosition,
+        // On the station the marker is the key's own pickup until she carries it, the parcels door after, and once leg 1 has opened the main
+        // doors from inside, those; back in the mountain, the mouth.
+        Quest.Beyond=>!AtStation?World.MazeEnd:Opened.Contains("Main doors")?MainDoorsOutside:HoldsParcelsKey?Hoshikawa.World.DoorPoint(World.ParcelsDoorRow):World.Pickups.Single(p=>p.Item=="parcels_key").Node.GlobalPosition,
         _=>Actor("Renji").Body.GlobalPosition
     };
     private static Vector3 Doorstep=>new(Hoshikawa.World.MioDoor.X,Hoshikawa.World.Height(Hoshikawa.World.MioDoor.X,Hoshikawa.World.MioDoor.Z),Hoshikawa.World.MioDoor.Z);
@@ -317,6 +338,8 @@ public partial class Game : Node3D
         if(AtHome)return ("",T("DOOR"));
         if(DoorHere() is {} door)return (door.Icon,T(door.Label).ToUpperInvariant());
         if(ShortcutHere() is {} part)return ("ladder",T(part.Kind.ToUpperInvariant()));
+        if(StationExitHere() is {} exit)return ("",T(exit.Name));
+        if(StationEntryHere() is {} entry)return ("",T(entry.Name));
         if(PickupHere() is {} pickup){var item=Items.Get(pickup.Item);return (item.Icon,T(item.Name).ToUpperInvariant());}
         return ("","");
     }
@@ -338,12 +361,16 @@ public partial class Game : Node3D
         // The tunnel is a blackout door: it puts her on the other side facing out, the run she was in still running.
         if(DoorHere() is {} door)
         {
-            // The parcels door is the chapter's end, not a passage: the key its row names unlocks it once, Opened keeping that, and until
-            // HPA-1253's inside work it stays shut in its wall. The key stays in her bag, and the ending is the toast, not a second scene.
+            // The parcels door leads into the station: the key its row names unlocks it once, Opened keeping that, and from then on it is
+            // the way in at the parcels room. The key stays in her bag.
             if(door.Kind==World.DoorKind.Key)
             {
-                if(door.Key is not {} id||Player.Inventory.Count(id)==0){Sound("guard");Toast("PARCELS DOOR LOCKED",seconds:3);return;}
-                Opened.Add(door.Name);Sound("heal");Toast("TO BE CONTINUED",seconds:5);return;
+                if(!Opened.Contains(door.Name))
+                {
+                    if(door.Key is not {} id||Player.Inventory.Count(id)==0){Sound("guard");Toast("PARCELS DOOR LOCKED",seconds:3);return;}
+                    Opened.Add(door.Name);Sound("heal");
+                }
+                EnterStation(door.Label);return;
             }
             float aim=CameraPitch;var at=Hoshikawa.World.DoorLanding(door);Place(at,door.Yaw,door.CameraYaw);
             CameraPitch=aim;ArrivalLift=door.Lift;ArrivalPitch=door.Pitch;
@@ -351,11 +378,13 @@ public partial class Game : Node3D
         }
         if(ShortcutHere() is {} shortcut)
         {
-            // A gate is unbarred from one side only.
-            if(shortcut.To.DistanceTo(Player.GlobalPosition)<shortcut.From.DistanceTo(Player.GlobalPosition)){Sound("guard");Toast("IT WILL NOT OPEN FROM THIS SIDE",seconds:3);return;}
+            // A door is unbarred from one side only.
+            if(shortcut.OneWay&&shortcut.To.DistanceTo(Player.GlobalPosition)<shortcut.From.DistanceTo(Player.GlobalPosition)){Sound("guard");Toast("IT WILL NOT OPEN FROM THIS SIDE",seconds:3);return;}
             Opened.Add(shortcut.Name);opening=CreateTween();opening.TweenMethod(Callable.From<float>(shortcut.Swing),shortcut.Closed,shortcut.Open,1.8f).SetTrans(Tween.TransitionType.Bounce).SetEase(Tween.EaseType.Out);
             Sound("guard");Toast("SHORTCUT OPENED",seconds:4);return;
         }
+        if(StationExitHere() is {} exit){LeaveStation(exit);return;}
+        if(StationEntryHere() is {} entry){EnterStation(entry.Name);return;}
         // A pickup that raises what Mio carries, the remedy pouch, refills what it raises.
         if(PickupHere() is {} pickup&&Player.Inventory.Add(pickup.Item))
         {
@@ -401,9 +430,9 @@ public partial class Game : Node3D
         var r=World.Residents.MinBy(r=>r.Body.GlobalPosition.DistanceTo(Player.GlobalPosition));
         return r.Body.GlobalPosition.DistanceTo(Player.GlobalPosition)<3.1f?r:null;
     }
-    private World.Part? ShortcutHere()=>World.Parts.FirstOrDefault(s=>s.Shortcut&&!Opened.Contains(s.Name)&&(s.From.DistanceTo(Player.GlobalPosition)<2.2f||s.Kind=="gate"&&s.To.DistanceTo(Player.GlobalPosition)<2.2f));
-    // E's door, from Beyond on: a portal anywhere, and the parcels door only while it is still locked, so its prompt goes once Opened holds it.
-    private World.Door? DoorHere()=>QuestStage<Quest.Beyond?null:World.Doors.FirstOrDefault(d=>!(d.Kind==World.DoorKind.Key&&Opened.Contains(d.Name))&&World.DoorPoint(d).DistanceTo(Player.GlobalPosition)<2.2f);
+    private World.Part? ShortcutHere()=>World.Parts.FirstOrDefault(s=>s.Shortcut&&!Opened.Contains(s.Name)&&(s.From.DistanceTo(Player.GlobalPosition)<2.2f||s.OneWay&&s.To.DistanceTo(Player.GlobalPosition)<2.2f));
+    // E's door, from Beyond on: a portal, or the parcels door, locked until its key opens it and the way into the station after.
+    private World.Door? DoorHere()=>QuestStage<Quest.Beyond?null:World.Doors.FirstOrDefault(d=>World.DoorPoint(d).DistanceTo(Player.GlobalPosition)<2.2f);
     private World.Pickup? PickupHere()=>World.Pickups.FirstOrDefault(p=>p.Node.Visible&&p.Node.GlobalPosition.DistanceTo(Player.GlobalPosition)<2.2f);
     public void Play(params (string Speaker,string Text)[] beats)
     {
@@ -445,10 +474,12 @@ public partial class Game : Node3D
         Earn(enemy.Kind.Reward);
         if(QuestStage==Quest.Road&&Patrols.All(e=>e.Dead)){QuestStage=Quest.Relay;Toast("ROAD CLEARED",seconds:5);}
     }
+    // What lock-on and the HUD's target panel can pick: a robot awake, standing and, inside the station, on Mio's floor.
+    public bool Targetable(Enemy e)=>!e.Dead&&!e.Asleep&&SameFloor(e);
     public void ToggleLock()
     {
         if(Locked!=null){Locked=null;return;}
-        Locked=Enemies.Where(e=>!e.Dead&&!e.Asleep&&e.GlobalPosition.DistanceTo(Player.GlobalPosition)<18)
+        Locked=Enemies.Where(e=>Targetable(e)&&e.GlobalPosition.DistanceTo(Player.GlobalPosition)<18)
             .OrderBy(e=>e.GlobalPosition.DistanceTo(Player.GlobalPosition)).FirstOrDefault();
     }
     public bool ClearSight(Vector3 a,Vector3 b)

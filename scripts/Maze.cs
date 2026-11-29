@@ -183,7 +183,7 @@ public partial class World
     private void Maze()
     {
         foreach(var (name,a,b,half,rotten) in Decks)Deck(name,a,b,half,rotten);
-        foreach(var (name,kind,from,to) in Loads)Load(name,kind,from,to);
+        foreach(var (name,kind,from,to) in Loads)Load(this,name,kind,new(from.X,Height(from.X,from.Y),from.Y),new(to.X,Height(to.X,to.Y),to.Y));
         // Each stair hangs from its floor's brow, found by walking from the floor's end toward its foot until the ground falls away.
         foreach(var (name,at,foot) in Stairs)
         {
@@ -328,10 +328,10 @@ public partial class World
         foreach(var (x,z,size,turn) in new[]{(362.6f,-172.6f,2.6f,.6f),(361.4f,-170.4f,1.7f,1.9f),(361.8f,-174.9f,1.9f,2.7f)})Boulder("Buried rubble",x,z,size,turn);
     }
     // One of the maze's own Tripo models (assets/models/MODEL.glb), placed whole, its faces below `top` its collider.
-    private Node3D Piece(string name,string model,Vector3 at,float yaw,float top=float.MaxValue)
+    private Node3D Piece(string name,string model,Vector3 at,float yaw,float top=float.MaxValue,Node3D? parent=null)
     {
-        var n=Model(this,name,model,at,yaw,new(1.3f,1.3f,1.3f));var mesh=ActorVisual.Descendants(n).OfType<MeshInstance3D>().Single();
-        var local=n.GlobalTransform.AffineInverse()*mesh.GlobalTransform;var faces=mesh.Mesh.GetFaces().Select(v=>local*v).ToArray();
+        var n=Model(parent??this,name,model,at,yaw,new(1.3f,1.3f,1.3f));var mesh=ActorVisual.Descendants(n).OfType<MeshInstance3D>().Single();
+        var local=Transform3D.Identity;for(Node? q=mesh;q!=n&&q is Node3D d;q=q.GetParent())local=d.Transform*local;var faces=mesh.Mesh.GetFaces().Select(v=>local*v).ToArray();
         var low=Enumerable.Range(0,faces.Length/3).Where(i=>faces[(3*i)..(3*i+3)].All(v=>v.Y<top)).SelectMany(i=>faces[(3*i)..(3*i+3)]).ToArray();
         var body=new StaticBody3D{CollisionMask=0};n.AddChild(body);body.AddChild(new CollisionShape3D{Shape=new ConcavePolygonShape3D{Data=low,BackfaceCollision=true}});
         return n;
@@ -408,11 +408,12 @@ public partial class World
     // The four axles' stations along the run, in metres ahead of the trailing end: two bogies, two axles each.
     // The nose overhangs the rail end by 1 m at the break; the leading tread must still be over the head until then.
     public static readonly float[] WagonAxles={1f,2.7f,8.3f,10f};
-    private void Load(string name,string kind,Vector2 a,Vector2 b,Vector2? bend=null)
+    // A load on its run from a to b, both on the floor they lie on: the ground outside, a storey inside the station.
+    private void Load(Node3D parent,string name,string kind,Vector3 a,Vector3 b,Vector2? bend=null)
     {
-        var dir=(b-a).Normalized();float runYaw=Mathf.Atan2(dir.X,dir.Y),yaw=runYaw;
-        float radius=kind switch{"rocks"=>.75f,"logs"=>.35f,"drum"=>.6f,"wagon"=>WagonLong/2,_=>.32f},span=kind switch{"rocks"=>.75f,"logs"=>1.3f,"drum"=>.55f,"wagon"=>WagonSpan,_=>.42f};
-        var head=new Vector3(a.X,Height(a.X,a.Y),a.Y);var foot=new Vector3(b.X,Height(b.X,b.Y),b.Y);
+        var dir=new Vector2(b.X-a.X,b.Z-a.Z).Normalized();float runYaw=Mathf.Atan2(dir.X,dir.Y),yaw=runYaw;
+        float radius=kind switch{"rocks"=>.75f,"logs"=>.35f,"drum"=>.6f,"wagon"=>WagonLong/2,"cart"=>.5f,"trolley"=>.45f,_=>.32f},span=kind switch{"rocks"=>.75f,"logs"=>1.3f,"drum"=>.55f,"wagon"=>WagonSpan,"cart"=>.6f,"trolley"=>.4f,_=>.42f};
+        var head=a;var foot=b;
         // A wagon's resting pose is its run's own start: trailing end on the head, body standing down the siding. Centred on the head instead,
         // an 11 m body would reach 5.5 m back through the yard's east fence, which stands 4 m behind the head.
         var park=head;
@@ -420,11 +421,12 @@ public partial class World
         {
             var (mid,along)=World.WagonPark(head,foot,bend);park=new Vector3(mid.X,Height(mid.X,mid.Y),mid.Y);yaw=Mathf.Atan2(along.X,along.Y);
         }
-        var body=new StaticBody3D{Name=name,Position=park,Rotation=new(0,yaw,0),CollisionMask=0};AddChild(body);
+        var body=new StaticBody3D{Name=name,Position=park,Rotation=new(0,yaw,0),CollisionMask=0};parent.AddChild(body);
         // The wagon's own box is its body, long down the track; every other load's is the roll it turns on.
         body.AddChild(new CollisionShape3D{Position=kind=="wagon"?new Vector3(0,1.75f,0):new Vector3(0,radius,0),
             Shape=new BoxShape3D{Size=kind=="wagon"?new Vector3(2.9f,3.2f,WagonLong):new Vector3(2*span,2*radius,2*radius)}});
-        // It turns about Spin, at its middle, as it rolls along its Z; a wagon turns only its four axles, each about its own.
+        // It turns about Spin, at its middle, as it rolls along its Z; a wagon turns only its four axles, each about its own, and a cart and a
+        // trolley run on their wheels, Spin holding nothing.
         var spin=new Node3D{Name="Spin",Position=kind=="wagon"?Vector3.Zero:new Vector3(0,radius,0)};body.AddChild(spin);
         if(kind=="rocks")Model(spin,"Rock","boulder",new(0,-radius*.8f,0),0,new(1.05f,1.05f,1.05f)).Scale=Vector3.One*2*radius/1.58f;
         else if(kind=="logs")Cylinder(spin,"Log",Vector3.Zero,radius,2*span,wood).Rotation=new(0,0,Mathf.Pi/2);
@@ -462,6 +464,11 @@ public partial class World
                 axle.AddChild(Combined("Wagon axle hangers",Mat(new("7f8983")),(new(-hanger,baseY+size.Y/2,0),size),(new(hanger,baseY+size.Y/2,0),size)));
             }
         }
+        // The station's luggage cart, its bed piled with cases, and its shopping trolley, a wire basket on a frame.
+        else if(kind=="cart")body.AddChild(Combined("Cart",Mat(new("6e6b62")),(new(0,.42f,0),new(2*span,.1f,1.6f)),(new(-span+.05f,.75f,0),new(.06f,.6f,1.6f)),(new(.1f,.62f,.2f),new(.7f,.3f,.5f)),(new(-.15f,.7f,-.4f),new(.5f,.45f,.4f)),
+            (new(span-.12f,.16f,.65f),new(.1f,.32f,.32f)),(new(.12f-span,.16f,.65f),new(.1f,.32f,.32f)),(new(span-.12f,.16f,-.65f),new(.1f,.32f,.32f)),(new(.12f-span,.16f,-.65f),new(.1f,.32f,.32f))));
+        else if(kind=="trolley")body.AddChild(Combined("Trolley",Mat(new("9aa3a6")),(new(0,.7f,0),new(2*span,.5f,.8f)),(new(0,.42f,0),new(2*span-.1f,.04f,.7f)),(new(0,.95f,-.45f),new(2*span,.04f,.04f)),
+            (new(span-.06f,.06f,.32f),new(.04f,.12f,.12f)),(new(.06f-span,.06f,.32f),new(.04f,.12f,.12f)),(new(span-.06f,.06f,-.32f),new(.04f,.12f,.12f)),(new(.06f-span,.06f,-.32f),new(.04f,.12f,.12f))));
         else{var barrel=Model(spin,"Barrel","village_barrel",new(span,0,0),0,new(1.3f,1.3f,1.3f));barrel.Rotation=new(0,0,Mathf.Pi/2);}
         Parts.Add(new(name,kind,body,head,foot,Yaw:runYaw,Size:radius,Span:span,Bend:bend,Long:kind=="wagon"?WagonLong:0));
     }

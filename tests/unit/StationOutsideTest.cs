@@ -136,12 +136,14 @@ public class StationOutsideTest
     [TestCase]
     public void TheCheckpointsGainTheForecourtWithoutMovingTheOthers()
     {
-        AssertThat(World.SavePoints.Length).IsEqual(5);
-        AssertThat(World.SavePoints[0]).IsEqual(("Hoshikawa",new Vector2(-3.2f,24)));
-        AssertThat(World.SavePoints[1]).IsEqual(("Komorebi",new Vector2(-4.8f,-249.6f)));
-        AssertThat(World.SavePoints[2]).IsEqual(("Court",new Vector2(92,-156)));
-        AssertThat(World.SavePoints[3]).IsEqual(("Halt",new Vector2(247,-173)));
-        AssertThat(World.SavePoints[4]).IsEqual(("Forecourt",Forecourt));
+        // The station inside's Machine room follows it, the sixth.
+        AssertThat(World.SavePoints.Length).IsEqual(6);
+        AssertThat(World.SavePoints[0]).IsEqual(("Hoshikawa",new Vector2(-3.2f,24),(float?)null));
+        AssertThat(World.SavePoints[1]).IsEqual(("Komorebi",new Vector2(-4.8f,-249.6f),(float?)null));
+        AssertThat(World.SavePoints[2]).IsEqual(("Court",new Vector2(92,-156),(float?)null));
+        AssertThat(World.SavePoints[3]).IsEqual(("Halt",new Vector2(247,-173),(float?)null));
+        AssertThat(World.SavePoints[4]).IsEqual(("Forecourt",Forecourt,(float?)null));
+        AssertThat(World.SavePoints[5].Place).IsEqual("Machine room");
         AssertThat(Math.Abs(World.Height(Forecourt.X,Forecourt.Y)-6)).IsLess(.01f);
         // Player.Respawn() stands her 2 m south of the well; that spot is clear of the station's footprints.
         AssertThat(World.StationBlocked(Forecourt.X,Forecourt.Y+2)).IsFalse();

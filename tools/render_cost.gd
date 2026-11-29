@@ -1,7 +1,7 @@
 extends SceneTree
-# Render cost at three village viewpoints, four in Tunnel Mountain (the Court, the Row, the Signal yard and the Mast) and three on
-# Hoshikawa Station's outside (the tunnel arrival facing east, the forecourt facing north to the station and the yard facing the gantry).
-# Draw calls and primitives repeat exactly, so compare those between commits;
+# Render cost at three village viewpoints, four in Tunnel Mountain (the Court, the Row, the Signal yard and the Mast), three on
+# Hoshikawa Station's outside (the tunnel arrival facing east, the forecourt facing north to the station and the yard facing the gantry)
+# and two inside it (the concourse and the mall's south alley). Draw calls and primitives repeat exactly, so compare those between commits;
 # fps and CPU render time drift with machine load. GPU time reads 0 under Metal Forward Mobile, so it is not sampled.
 const SETTLE_FRAMES=90
 const SAMPLE_FRAMES=240
@@ -71,4 +71,13 @@ func run():
 	var steady_cpu=await sample_cpu(vp,SAMPLE_FRAMES)
 	assert(game.get("Mode")==1 and reveal_cam.global_position.distance_to(eye)<.1,"the portal sample left the settled pose or live play")
 	print("RENDER station-portal sample=steady-state eye=",eye," pitch_deg=",snapped(rad_to_deg(pitch),.1)," blackout=",game.get("Blackout")," share=",game.get("RevealShare")," settle_frames=",SETTLE_FRAMES," sample_frames=",SAMPLE_FRAMES," draws=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," prims=",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," cpu_ms_median=",steady_cpu," fps=",Engine.get_frames_per_second())
+	# The station's inside is shown in the valley's place once Mio goes in.
+	game.call("EnterStation","PARCELS DOOR")
+	for spot in [Vector3(2070,300.1,-2014),Vector3(2060,295.1,-1968)]:
+		mio.position=spot
+		mio.velocity=Vector3.ZERO
+		for i in range(SETTLE_FRAMES): await process_frame
+		var cpu=await sample_cpu(vp,SAMPLE_FRAMES)
+		assert(game.get("Mode")==1,"the sample left live play")
+		print("RENDER ",spot," draws=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," prims=",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," cpu_ms_median=",cpu)
 	quit()
