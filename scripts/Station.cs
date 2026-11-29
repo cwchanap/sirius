@@ -20,7 +20,7 @@ public partial class Game
         ShowStation(false);Place(new(exit.Out.X,Hoshikawa.World.Height(exit.Out.X,exit.Out.Y)+.1f,exit.Out.Y),Mathf.Pi-Mathf.DegToRad(exit.OutFacing),-Mathf.DegToRad(exit.OutFacing));
         spring.SpringLength=7.5f;Blackout=1;
     }
-    private void ShowStation(bool inside){World.Visible=!inside;Station.Visible=inside;}
+    private void ShowStation(bool inside){World.Visible=!inside;Station.Visible=inside;World.StationDoorBar.Visible=!Opened.Contains("Main doors");}
     private Hoshikawa.World.StationExit? StationExitHere()=>InsideStation?Hoshikawa.World.StationExits.FirstOrDefault(e=>(e.After==null||Opened.Contains(e.After))
         &&Hoshikawa.World.StationPoint(e.At,e.Floor).DistanceTo(Player.GlobalPosition)<2.2f):null;
     // Outside, a door out that leg 1 opens leads back in once it is open: the main doors. The parcels door's way in is World.Doors' key door.

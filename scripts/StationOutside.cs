@@ -38,6 +38,7 @@ public partial class World
     // is paving with no collider and no footprint row, and the duty roster is the signal room's non-interactive north-wall placeholder.
     public static readonly (Vector2 Centre,float Width,float Depth,float Band) ForecourtEllipse=(new(478,-63),42,22,4);
     public static readonly Vector2 SignalRoster=new(618,-158.55f);
+    public MeshInstance3D StationDoorBar=null!;
     // The gantry's cell stands this far over the yard; its ramp climbs from the foot to the bridge's south edge in 10.75 m, 29.6 degrees,
     // its top a tenth over the deck so she steps down onto it rather than into the deck's face.
     public const float CraneRise=6,CraneRampRun=10.75f,CraneRampRise=6.1f;
@@ -328,7 +329,8 @@ public partial class World
         Box(this,"Station east wall",new(x1,baseY+3.5f,(z0+z1)/2),new(1,7,shell.Size.Y),wall);
         Roof("Station roof",x0-1,x1+1,z0-1,z1+1,baseY+7,1.4f);
         Box(this,"Station main doors",new(496,baseY+2.2f,z1+.15f),new(16,4.4f,.3f),dark);
-        Box(this,"Station door bar",new(496,baseY+2.4f,z1+.35f),new(15.4f,.2f,.2f),Mat(new("7d7568")));
+        // Unmerged, so it can go once the main doors are opened from inside (Game.ShowStation).
+        AddChild(StationDoorBar=Combined("Station door bar",Mat(new("7d7568")),(new(496,baseY+2.4f,z1+.35f),new(15.4f,.2f,.2f))));
         Roof("Station entrance canopy",x0+16,x1-16,z1-1,z1+5,baseY+4.6f,.25f,Mat(new("5d5f58")));
         var sign=Label(this,"HOSHIKAWA STATION",new(496,baseY+5.6f,z1+.4f),Gold,40);sign.Billboard=BaseMaterial3D.BillboardModeEnum.Disabled;
         Box(this,"Parcels door",new(x1+.65f,baseY+1.7f,-130),new(.3f,3.2f,3),dark);
