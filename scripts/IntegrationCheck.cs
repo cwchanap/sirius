@@ -2044,6 +2044,7 @@ public static class IntegrationCheck
         Aside();Place(g.Player,On(bayDoor));await Frames(10);
         Check(g.Interaction()==("",Localization.T("PARCELS DOOR"))&&g.Opened.Contains(World.ParcelsDoorRow.Name)&&g.RestedAt==4&&bag.Count("pouch")==4&&bag.Count("parcels_key")==1,
             "back in the parcels bay the unlocked door still leads in, the Forecourt her checkpoint and four pouches held");
+        Check(g.World.StationDoorBar.Visible&&g.World.StationDoorBar.IsVisibleInTree(),"the main doors are still barred outside");
         await Tap(Key.E);bool dark=g.Blackout>.9f;await Frames(8);
         Check(dark&&Standing(F1)&&!g.World.Visible&&g.Station.Visible&&g.Region==Hoshikawa.World.StationName&&g.Music.Current=="relay"
             &&g.Objective=="Open the station's main doors"&&g.ObjectivePosition==PartNamed("Main doors").From,$"E at the parcels door brings her in from black, the valley hidden behind her, to the station's parcels room under the relay road's music {Spot()}");
@@ -2159,6 +2160,7 @@ public static class IntegrationCheck
             &&new Vector2(g.Player.GlobalPosition.X,g.Player.GlobalPosition.Z).DistanceTo(mainDoors.Out)<.5f&&g.Objective=="Climb the grand stair"
             &&new Vector2(g.ObjectivePosition.X,g.ObjectivePosition.Z).DistanceTo(mainDoors.Door)<.01f,
             $"and through them she comes out onto the Forecourt, clear of the doors, the objective outside now marking them {g.Player.GlobalPosition}");
+        Check(!g.World.StationDoorBar.Visible,"opened from inside, the main doors' bar is gone from the Forecourt's side");
         // Back in by the open main doors from the Forecourt's side.
         await WalkTo(mainDoors.Door+new Vector2(0,1.4f));
         Check(g.Interaction()==("",Localization.T("MAIN DOORS")),"from the Forecourt the open main doors lead in");
@@ -2200,6 +2202,7 @@ public static class IntegrationCheck
         Check(g.QuestStage==0&&g.Enemies.All(e=>!e.Dead)&&g.Player.Health==100&&yui.Body.GlobalPosition.DistanceTo(new(Hoshikawa.World.YuiGate.X,yui.Body.GlobalPosition.Y,Hoshikawa.World.YuiGate.Z))<.01f
             &&sota.GlobalPosition.DistanceTo(sotaHome)<.01f&&renji.GlobalPosition.DistanceTo(new(-5.2f,renji.GlobalPosition.Y,11))<.01f&&g.Actor("Renji").Visual.Clip=="work"&&g.World.Rockfall.All(n=>n.Visible&&(n is not StaticBody3D b||b.CollisionLayer==1))&&g.World.RockfallSign.All(l=>l.Text==World.ClosedSign),
             "restart restores a fresh playable mission, Yui back at Mio's gate, Renji at his bench, Sota at home and the station road closed");chaser.SetPhysicsProcess(false);
+        Check(g.World.StationDoorBar.Visible,"and the station's main doors are barred again outside");
         Check(g.Mode==GameMode.Dialogue&&g.Script.SequenceEqual(Prologue.Opening)&&g.Log.Count==1,"restarting the prologue replays its opening, with a fresh history");
         // Through the narration, the waking, out of the door and past Yui at the gate.
         void SkipOpening(){g.EndDialogue();g.EndDialogue();g.LeaveRoom();g.EndDialogue();}
