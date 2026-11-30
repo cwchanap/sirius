@@ -2222,6 +2222,8 @@ public static class IntegrationCheck
             $"a defeat brings her back to it, on the platform {Spot()}");Aside();
         await Through((30,60),(61,59.8f));await Frames(5);
         Check(g.ToastTitle=="TO BE CONTINUED"&&!await Head(StationPlan(new(61,55)),true,120),$"at the underpass stair's bars leg 2 ends for now {Spot()}");
+        g.Reached.Remove("Lobby");Check(g.Objective=="Take the underpass stair"&&g.ObjectivePosition.DistanceTo(Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassBars,F1))<.1f,
+            "and it still points to the underpass stair had she passed the Lobby's Starwell by");g.Reached.Add("Lobby");
         // The platform route: off platform 2's west end on to the track bed, which she cannot climb back out of, west along it past the old
         // trolley, the old line's gate S5 shut across it, and up platform 1's west ramp; round the west wing's rooms and the hotel into the
         // department store, whose shelves tip across its aisles at her, to S7, opened from the store; then the east branch, down into the

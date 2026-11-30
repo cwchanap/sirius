@@ -103,8 +103,10 @@ public partial class World
         ("Platform 1 fence",F1,R(-4,42,2,42.7f),1.8f),("Platform 1 fence",F1,R(100,42,124,42.7f),1.8f),("Platform 1 fence",F1,R(130,42,132,42.7f),1.8f),
         ("Crossing rail",F1,R(124,42,124.4f,52),1.8f),("Crossing rail",F1,R(129.6f,42,130,52),1.8f),("Platform doors",F1,R(16,52,124,52.4f),1.8f),
         ("Platform 2 fence",F1,R(130,52,132,52.4f),1.8f),("Track 3 fence",F1,R(8,62,132,62.4f),1.8f),("Underpass stair",F1,R(59,52.4f,63,58.6f),2.4f),
-        ("Signal cabin",F1,R(-2,52,8,62),3.8f),("Old line gate",F1,R(-10.8f,42,-10.4f,47.4f),2.2f),("Old line fence",F1,R(-12,47,-10.4f,47.4f),1.8f),
-        ("Rail gate",F1,R(-12,47.4f,-11.6f,52),2.2f),("Rail gate",F1,R(148.2f,42,148.6f,52),2.2f),("Old track trolley",F1,R(-7.6f,43.7f,-3.6f,45.3f),1.4f)};
+        ("Signal cabin",F1,R(-2,52,8,62),3.8f),("Old line gate",F1,R(-10.8f,42,-10.4f,47.4f),2.2f),("Old line fence",F1,R(-12,47,-10.4f,47.4f),3.4f),
+        ("Rail gate",F1,R(-12,47.4f,-11.6f,52),2.2f),("Rail gate",F1,R(148.2f,42,148.6f,52),2.2f),("Old track trolley",F1,R(-7.6f,43.7f,-3.6f,45.3f),TrolleyTop)};
+    // The trolley's model stands .19 m up on its wheels and 1.82 m tall with its logs, every face of it a collider, so its top is a floor.
+    public const float TrolleyTop=2.01f;
     // Doors seen but never used: the waiting room's into the west wing, the freight office's onto platform 1, the kissaten's into the hotel,
     // the arcade's shutter, the mall's stair up to the forecourt, the ticket gates to the paid side, 2F's fire shutter west of the north
     // corridor, which keeps 2F's halves apart, and the station master's door to the west corridor, so the way goes round by the crew room.
@@ -337,7 +339,7 @@ public partial class World
             else if(name=="Old track trolley")
             {
                 // Tunnel Mountain's trolley again, run off the end of track 1 and left against the old line's gate.
-                Piece(name,"trolley",StationPoint(r.GetCenter(),f)+Vector3.Up*(-BedDepth+.19f),90,float.MaxValue,root);
+                Piece(name,"trolley",StationPoint(r.GetCenter(),f)+Vector3.Up*(-BedDepth+TrolleyTop-1.82f),90,float.MaxValue,root);
             }
             else if(name=="Signal cabin")
             {
