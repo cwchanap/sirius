@@ -32,12 +32,12 @@ public partial class Game
     // The Starwells inside that Mio has stood at, which move the objective on: leg 1 opens the main doors, leg 2 climbs the grand stair to
     // the Lobby's and crosses to Platform 2's, and the platform route ends, for now, at the barred stair down to the underpass.
     public readonly HashSet<string> Reached=new();
-    private string StationObjective=>!Opened.Contains("Main doors")?"Open the station's main doors":!Reached.Contains("Lobby")?"Climb the grand stair"
-        :!Reached.Contains("Platform 2")?"Cross to platform 2":"Take the underpass stair";
-    private Vector3 StationObjectivePosition=>!Opened.Contains("Main doors")?World.Parts.Single(p=>p.Name=="Main doors").From
-        :!Reached.Contains("Lobby")?Hoshikawa.World.StationPoint(Hoshikawa.World.GrandStairFoot,Hoshikawa.World.F1)
-        :!Reached.Contains("Platform 2")?Hoshikawa.World.StationPoint(Hoshikawa.World.PlatformWell,Hoshikawa.World.F1)
-        :Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassBars,Hoshikawa.World.F1);
+    // Platform 2's counts before the Lobby's, which she can pass without standing at it.
+    private int StationStage=>!Opened.Contains("Main doors")?0:Reached.Contains("Platform 2")?3:Reached.Contains("Lobby")?2:1;
+    private string StationObjective=>StationStage switch{0=>"Open the station's main doors",1=>"Climb the grand stair",2=>"Cross to platform 2",_=>"Take the underpass stair"};
+    private Vector3 StationObjectivePosition=>StationStage switch{0=>World.Parts.Single(p=>p.Name=="Main doors").From,
+        1=>Hoshikawa.World.StationPoint(Hoshikawa.World.GrandStairFoot,Hoshikawa.World.F1),2=>Hoshikawa.World.StationPoint(Hoshikawa.World.PlatformWell,Hoshikawa.World.F1),
+        _=>Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassBars,Hoshikawa.World.F1)};
     // The floor under p: the valley's ground outside, and inside the station the first floor a ray meets below p.
     public float Floor(Vector3 p)
     {

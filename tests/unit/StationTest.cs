@@ -220,9 +220,16 @@ public class StationTest
                 if(area.Grow(Player.RunSpeed*air+.3f).HasPoint(at))under.Add($"{name} from {at}");
             }
         }
+        // The trolley is the one top she can jump on to, from the ramp's top: from it nothing else is in a running jump's reach, so it
+        // takes her nowhere the ramp does not, and never over the old line's gates into the dead end past them.
+        var trolley=World.StationBlocks.Single(b=>b.Name=="Old track trolley");float deck=World.StationTop(trolley.Floor,trolley.Area,trolley.Tall);
+        foreach(var (name,area,top) in tops)
+        {
+            float h=top-deck;if(h>Apex)continue;
+            float air=(Player.JumpVelocity+MathF.Sqrt(Player.JumpVelocity*Player.JumpVelocity-2*Player.Gravity*Math.Max(h,0)))/Player.Gravity;
+            if(area.Grow(Player.RunSpeed*air+.3f).Intersects(trolley.Area))under.Add($"{name} from the trolley ({h:F2} m up)");
+        }
         var jumped=under.Distinct().ToList();AssertThat(jumped.Count).OverrideFailureMessage(string.Join("; ",jumped.Take(8))).IsEqual(0);
-        // The trolley stands on the bed beside the ramp's foot, so nothing its top reaches is not already reached up the ramp.
-        var trolley=World.StationBlocks.Single(b=>b.Name=="Old track trolley").Area;AssertThat(trolley.Position.X+8).IsBetween(0,1);
     }
     [TestCase]
     public void EveryPlaceLeadsBackToAStarwellOrADoorOut()
