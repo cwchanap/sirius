@@ -38,10 +38,12 @@ public partial class World : Node3D
     public static readonly Vector2 ShrineCenter=new(-1,63);
     // Hoshikawa's well is the valley's one save point, where Mio rests, levels up and trades. Its name is drawn through the ui tables.
     // The Starwells, where Mio rests, levels up and trades: the wells of both villages, then Tunnel Mountain's two, at the Court where it
-    // begins and at the Halt in its middle, the Forecourt's in front of the station, and the station's in its Machine room on B1. Each
-    // stands on the ground at At, or, inside the station, on its floor's Level. New rows go on the end: RestedAt is an index.
+    // begins and at the Halt in its middle, the Forecourt's in front of the station, and the station's three, in its Machine room on B1, in
+    // the Lobby at the grand stair's top on 2F and at Platform 2's west end. Each stands on the ground at At, or, inside the station, on its
+    // floor's Level. New rows go on the end: RestedAt is an index.
     public static readonly (string Place,Vector2 At,float? Level)[] SavePoints={("Hoshikawa",new(-3.2f,24),null),("Komorebi",new(-4.8f,-249.6f),null),("Court",new Vector2(92,-156),null),
-        ("Halt",new Vector2(247,-173),null),("Forecourt",new Vector2(508,-70),null),("Machine room",new(StationPoint(MachineWell,B1).X,StationPoint(MachineWell,B1).Z),StationPoint(MachineWell,B1).Y)};
+        ("Halt",new Vector2(247,-173),null),("Forecourt",new Vector2(508,-70),null),Inside("Machine room",MachineWell,B1),Inside("Lobby",LobbyWell,F2),Inside("Platform 2",PlatformWell,F1)};
+    static (string,Vector2,float?) Inside(string place,Vector2 at,int floor){var p=StationPoint(at,floor);return (place,new(p.X,p.Z),p.Y);}
     public static float SavePointLevel(int i)=>SavePoints[i].Level??Height(SavePoints[i].At.X,SavePoints[i].At.Y);
     public const string SavePointName="Starwell";
     public static readonly (Vector2 From,Vector2 To)[] Footpaths={(new(0,15),new(17.2f,15)),(new(21.4f,15),new(34,15)),(new(34,15),new(34,20))};

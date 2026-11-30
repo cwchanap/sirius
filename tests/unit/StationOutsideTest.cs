@@ -136,8 +136,8 @@ public class StationOutsideTest
     [TestCase]
     public void TheCheckpointsGainTheForecourtWithoutMovingTheOthers()
     {
-        // The station inside's Machine room follows it, the sixth.
-        AssertThat(World.SavePoints.Length).IsEqual(6);
+        // The station inside's Machine room, Lobby and Platform 2 follow it, the sixth to the eighth.
+        AssertThat(World.SavePoints.Length).IsEqual(8);
         AssertThat(World.SavePoints[0]).IsEqual(("Hoshikawa",new Vector2(-3.2f,24),(float?)null));
         AssertThat(World.SavePoints[1]).IsEqual(("Komorebi",new Vector2(-4.8f,-249.6f),(float?)null));
         AssertThat(World.SavePoints[2]).IsEqual(("Court",new Vector2(92,-156),(float?)null));

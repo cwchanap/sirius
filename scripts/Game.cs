@@ -94,7 +94,7 @@ public partial class Game : Node3D
         // And the station inside's, each on its floor, its reach its room's.
         foreach(var (kind,floor,at,sleeps) in Hoshikawa.World.InsideRobots)
         {
-            var p=Hoshikawa.World.StationPoint(at,floor)+Vector3.Up*.1f;
+            var p=Hoshikawa.World.StationPoint(at,floor)+Vector3.Up*(Hoshikawa.World.StationGround(at,floor)+.1f);
             var enemy=new Enemy {Game=this,Home=p,Position=p,Index=Enemies.Count+1,Kind=kind switch {"patrol"=>Enemy.Patrol,"scout"=>Enemy.Scout,_=>Enemy.Drone},Maze=true,Sleeps=sleeps,Reach=Hoshikawa.World.StationReach(at,floor)};
             Enemies.Add(enemy);AddChild(enemy);
         }
@@ -200,8 +200,9 @@ public partial class Game : Node3D
                 previousRegion=Region;Toast(Region.ToUpperInvariant(),seconds:3.5f);
             }
             if(Locked!=null&&(Locked.Dead||Locked.GlobalPosition.DistanceTo(Player.GlobalPosition)>22||!SameFloor(Locked)))Locked=null;
-            // Leg 1 ends, for now, at the grand stair's bars, once the main doors are open.
-            if(!barred&&Opened.Contains("Main doors")&&Player.GlobalPosition.DistanceTo(Hoshikawa.World.StationPoint(Hoshikawa.World.StairBars,Hoshikawa.World.F1))<4){barred=true;Toast("TO BE CONTINUED",seconds:6);}
+            // Inside, the Starwells she reaches move the objective on, and the platform route ends, for now, at the underpass stair's bars.
+            if(InsideStation&&SavePointHere is var here and >=0)Reached.Add(Hoshikawa.World.SavePoints[here].Place);
+            if(!barred&&Reached.Contains("Platform 2")&&Player.GlobalPosition.DistanceTo(Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassBars,Hoshikawa.World.F1))<4){barred=true;Toast("TO BE CONTINUED",seconds:6);}
             Traps(dt);Cull();
             if(Locked!=null)
             {var to=Locked.GlobalPosition-Player.GlobalPosition;CameraYaw=Mathf.LerpAngle(CameraYaw,Mathf.Atan2(-to.X,-to.Z),dt*3.8f);}
@@ -259,7 +260,7 @@ public partial class Game : Node3D
     }
     public void Restart()
     {
-        QuestStage=Quest.Renji;Heard.Clear();Log.Clear();barred=false;foreach(var e in Enemies)e.Reset();
+        QuestStage=Quest.Renji;Heard.Clear();Log.Clear();barred=false;Reached.Clear();foreach(var e in Enemies)e.Reset();
         opening?.Kill();Opened.Clear();Cleared.Clear();RestedAt=0;foreach(var s in World.Parts.Where(p=>p.Shortcut))s.Swing(s.Closed);World.ClearRockfall(false);
         foreach(var pickup in World.Pickups)pickup.Node.Visible=true;Player.Inventory.Reset();
         Player.Growth.Reset();
@@ -310,7 +311,7 @@ public partial class Game : Node3D
         Quest.Handover=>"Bring Renji his telephone",
         Quest.Home=>"Go home and rest",
         Quest.Rockfall=>"Meet the others at the rockfall",
-        Quest.Beyond=>!AtStation?"Take the station road east":Opened.Contains("Main doors")?"Climb the grand stair":HoldsParcelsKey?"Reach the parcels door":"Find the parcels key",
+        Quest.Beyond=>!AtStation?"Take the station road east":Opened.Contains("Main doors")?StationObjective:HoldsParcelsKey?"Reach the parcels door":"Find the parcels key",
         _=>"Take the station road east"
     };
     public string ObjectiveText=>F(Objective,ErrandsDone);

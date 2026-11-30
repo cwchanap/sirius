@@ -33,7 +33,7 @@ public partial class Player : CharacterBody3D
     private int combo;
     private Vector3 dodgeDirection;
     private SwordTrail trail=null!;
-    private const float JumpVelocity=7.4f, Gravity=22;
+    public const float JumpVelocity=7.4f, Gravity=22, RunSpeed=7.8f;
     private float landing;
     public override void _Ready()
     {
@@ -101,7 +101,7 @@ public partial class Player : CharacterBody3D
             }
         }
         bool running=Input.IsActionPressed("run")&&!Winded&&!Guarding&&dodge<=0&&dir.LengthSquared()>.01f&&Stun<=0&&skillCast<=0&&healTimer<=0&&attack<=0;
-        float speed=Guarding?1.7f:running?7.8f:2f;
+        float speed=Guarding?1.7f:running?RunSpeed:2f;
         if(Stun>0||skillCast>0||healTimer>0||attack>0)speed=0;
         if(running){Stamina=Math.Max(0,Stamina-Stats.RunCost*dt);sinceRun=0;Winded=Stamina<=0;}
         else{sinceRun+=dt;if(sinceRun>=Stats.RegenDelay)Stamina=Math.Min(MaxStamina,Stamina+Stats.Regen*dt);if(Stamina>=MaxStamina*Stats.Winded)Winded=false;}

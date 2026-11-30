@@ -29,10 +29,15 @@ public partial class Game
     private Vector3 MainDoorsOutside{get{var door=Hoshikawa.World.StationExits.Single(e=>e.After=="Main doors").Door;return new(door.X,Hoshikawa.World.Height(door.X,door.Y),door.Y);}}
     // Inside, a robot on another floor is out of her reach however near it is through the ceiling, so lock-on and the target panel pass over it.
     private bool SameFloor(Enemy e)=>!InsideStation||Hoshikawa.World.StationFloor(e.GlobalPosition)==Hoshikawa.World.StationFloor(Player.GlobalPosition);
-    // Leg 1 ends, for now, with the main doors open and the grand stair still barred.
-    private string StationObjective=>Opened.Contains("Main doors")?"Climb the grand stair":"Open the station's main doors";
-    private Vector3 StationObjectivePosition=>Opened.Contains("Main doors")?Hoshikawa.World.StationPoint(Hoshikawa.World.StairBars,Hoshikawa.World.F1)
-        :World.Parts.Single(p=>p.Name=="Main doors").From;
+    // The Starwells inside that Mio has stood at, which move the objective on: leg 1 opens the main doors, leg 2 climbs the grand stair to
+    // the Lobby's and crosses to Platform 2's, and the platform route ends, for now, at the barred stair down to the underpass.
+    public readonly HashSet<string> Reached=new();
+    private string StationObjective=>!Opened.Contains("Main doors")?"Open the station's main doors":!Reached.Contains("Lobby")?"Climb the grand stair"
+        :!Reached.Contains("Platform 2")?"Cross to platform 2":"Take the underpass stair";
+    private Vector3 StationObjectivePosition=>!Opened.Contains("Main doors")?World.Parts.Single(p=>p.Name=="Main doors").From
+        :!Reached.Contains("Lobby")?Hoshikawa.World.StationPoint(Hoshikawa.World.GrandStairFoot,Hoshikawa.World.F1)
+        :!Reached.Contains("Platform 2")?Hoshikawa.World.StationPoint(Hoshikawa.World.PlatformWell,Hoshikawa.World.F1)
+        :Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassBars,Hoshikawa.World.F1);
     // The floor under p: the valley's ground outside, and inside the station the first floor a ray meets below p.
     public float Floor(Vector3 p)
     {

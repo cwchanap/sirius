@@ -239,8 +239,9 @@ public static class IntegrationCheck
         Check(stationRobots.Length==17&&stationRobots.Count(e=>e.Kind==Enemy.Patrol)==3&&stationRobots.Count(e=>e.Kind==Enemy.Scout)==8&&stationRobots.Count(e=>e.Kind==Enemy.Drone)==6
             &&stationRobots.Count(e=>e.Asleep&&e.State=="ASLEEP")==4&&stationRobots.All(e=>e.Yard==null&&!g.Patrols.Contains(e)),
             "Hoshikawa Station holds 17 robots of its own, three patrols, eight scouts (four dormant) and six drones, none of them the day-one mission's and none shutting a lock-in gate");
-        Check(insideRobots.Length==37&&insideRobots.All(e=>e.Maze&&Hoshikawa.World.RegionAt(e.Home)==Hoshikawa.World.StationName)&&insideRobots.Count(e=>e.Kind==Enemy.Patrol)==6&&insideRobots.Count(e=>e.Kind==Enemy.Drone)==10&&insideRobots.Count(e=>e.Asleep&&e.State=="ASLEEP")==10
-            &&insideRobots.Count(e=>Hoshikawa.World.StationFloor(e.Home)==Hoshikawa.World.B1)==23,"Hoshikawa Station's leg 1 holds 37 robots, six patrols, 21 scouts (ten of them dormant) and ten drones, 23 of them on B1");
+        Check(insideRobots.Length==63&&insideRobots.All(e=>e.Maze&&Hoshikawa.World.RegionAt(e.Home)==Hoshikawa.World.StationName)&&insideRobots.Count(e=>e.Kind==Enemy.Patrol)==11&&insideRobots.Count(e=>e.Kind==Enemy.Drone)==16&&insideRobots.Count(e=>e.Asleep&&e.State=="ASLEEP")==17
+            &&insideRobots.Count(e=>Hoshikawa.World.StationFloor(e.Home)==Hoshikawa.World.B1)==23&&insideRobots.Count(e=>Hoshikawa.World.StationFloor(e.Home)==Hoshikawa.World.F2)==7,
+            "Hoshikawa Station's legs 1 and 2 and its platform route hold 63 robots, eleven patrols, 36 scouts (17 of them dormant) and 16 drones, 23 of them on B1 and seven on 2F");
         // Far from Mio and culled, a dormant scout must already lie at its death clip's end, its hips well down, not stand in the clip's first frame.
         float Hips(Enemy e,bool rest){var skeleton=ActorVisual.Descendants(e.Model).OfType<Skeleton3D>().Single();int hip=skeleton.FindBone("Hips");
             return skeleton.ToGlobal((rest?skeleton.GetBoneGlobalRest(hip):skeleton.GetBoneGlobalPose(hip)).Origin).Y-e.GlobalPosition.Y;}
@@ -992,7 +993,7 @@ public static class IntegrationCheck
         await Tap(Key.Escape);Check(g.Mode==GameMode.Playing,"escape leaves the save point's screen back to play");
         // Komorebi's well is the second Starwell, the same screen.
         var northern=Hoshikawa.World.SavePoints[1].At;Place(g.Player,new(northern.X+2,Hoshikawa.World.Height(northern.X+2,northern.Y)+.1f,northern.Y));await Frames(10);
-        Check(Hoshikawa.World.SavePoints.Length==6&&Hoshikawa.World.RegionAt(g.Player.GlobalPosition)=="Komorebi"&&g.Player.IsOnFloor()&&g.Interaction()==(Hud.StardustIcon,Localization.T(Hoshikawa.World.SavePointName).ToUpperInvariant())
+        Check(Hoshikawa.World.SavePoints.Length==8&&Hoshikawa.World.RegionAt(g.Player.GlobalPosition)=="Komorebi"&&g.Player.IsOnFloor()&&g.Interaction()==(Hud.StardustIcon,Localization.T(Hoshikawa.World.SavePointName).ToUpperInvariant())
             &&g.GetNode<OmniLight3D>("Save point light Komorebi").GlobalPosition.DistanceTo(new(northern.X,g.Player.GlobalPosition.Y,northern.Y))<1.5f,"Komorebi's well is the other Starwell, lit, its name on the prompt");
         g.Player.Health=20;await Tap(Key.E);Check(g.Mode==GameMode.Rest&&g.Player.Health==g.Player.MaxHealth,"and E there rests Mio and opens the same screen");
         await Tap(Key.Escape);
@@ -2020,7 +2021,7 @@ public static class IntegrationCheck
         // pouch, round the underground mall by its east alley's pouch and the gallery's spur to the steel plate, through the archive and up the
         // arcade stair to the concourse and the parcels counter, and through the south wing, by the kissaten's pouch, to the main doors, out
         // onto the Forecourt and back in. Its robots stand aside, as Tunnel Mountain's and the station's outside did.
-        const int B1=Hoshikawa.World.B1,F1=Hoshikawa.World.F1;
+        const int B1=Hoshikawa.World.B1,F1=Hoshikawa.World.F1,F2=Hoshikawa.World.F2;
         void Aside(){foreach(var e in insideRobots.Concat(stationRobots).Concat(mazeRobots)){e.SetPhysicsProcess(false);e.CollisionLayer=0;}g.Player.Invulnerable=1e9f;}
         float StationLevel(int floor)=>Hoshikawa.World.StationPoint(0,0,floor).Y;
         Vector3 Inside(float x,float z,int floor)=>Hoshikawa.World.StationPoint(x,z,floor)+Vector3.Up*.1f;
@@ -2048,7 +2049,7 @@ public static class IntegrationCheck
         await Tap(Key.E);bool dark=g.Blackout>.9f;await Frames(8);
         Check(dark&&Standing(F1)&&!g.World.Visible&&g.Station.Visible&&g.Region==Hoshikawa.World.StationName&&g.Music.Current=="relay"
             &&g.Objective=="Open the station's main doors"&&g.ObjectivePosition==PartNamed("Main doors").From,$"E at the parcels door brings her in from black, the valley hidden behind her, to the station's parcels room under the relay road's music {Spot()}");
-        Check(Hoshikawa.World.StationSigns.All(s=>g.Station.GetNode<Node3D>("Signboard "+s.Text).GetChildren().OfType<Label3D>().Count(l=>l.Text==s.Text&&l.Visible)==2),"six signboards hang along leg 1 in place of a minimap, lettered on both faces");
+        Check(Hoshikawa.World.StationSigns.All(s=>g.Station.GetNode<Node3D>("Signboard "+s.Text).GetChildren().OfType<Label3D>().Count(l=>l.Text==s.Text&&l.Visible)==2),"eight signboards hang along legs 1 and 2 in place of a minimap, lettered on both faces");
         // The parcels counter, the second shortcut, is shut from the parcels room's side, and the parcels door leads back out.
         await Through((112,7),(107.4f,7));
         Check(g.Interaction()==("ladder",Localization.T("GATE")),"the parcels counter's gate stands shut in the parcels room's west wall");
@@ -2074,7 +2075,7 @@ public static class IntegrationCheck
         await Through((75,28),(75,24),(75,20),(76,16));
         int machine=Array.FindIndex(Hoshikawa.World.SavePoints,s=>s.Place=="Machine room");var machineWell=Hoshikawa.World.SavePoints[machine].At;
         Place(g.Player,new(machineWell.X-2,StationLevel(B1)+.1f,machineWell.Y));await Frames(10);
-        Check(machine==5&&Hoshikawa.World.SavePoints.Length==6&&Standing(B1)&&g.Interaction().Icon==Hud.StardustIcon&&g.GetNode<OmniLight3D>("Save point light Machine room").GlobalPosition.DistanceTo(new(machineWell.X,StationLevel(B1)+1.15f,machineWell.Y))<.01f,
+        Check(machine==5&&Hoshikawa.World.SavePoints.Length==8&&Standing(B1)&&g.Interaction().Icon==Hud.StardustIcon&&g.GetNode<OmniLight3D>("Save point light Machine room").GlobalPosition.DistanceTo(new(machineWell.X,StationLevel(B1)+1.15f,machineWell.Y))<.01f,
             $"along the baggage tunnel to the Machine room, whose Starwell is lit on B1's floor {Spot()}");
         await Tap(Key.E);Check(g.Mode==GameMode.Rest&&g.RestedAt==machine&&cart.Body.Visible,"Mio rests at it, which puts the cart back");await Tap(Key.Escape);Aside();
         // The concourse lies over the Machine room: lock-on passes over the robots up there, out of her reach through the ceiling.
@@ -2144,10 +2145,10 @@ public static class IntegrationCheck
         await Through((72,-6),(81,-6),(99,-6),(99,-13),(88,-15),(88,-19),(88,-22),(121,-22),(121,-30),(84,-30),(76,-30),(66,-32.8f));
         Check(Standing(F1)&&g.Interaction()==("ladder",Localization.T("SHUTTER"))&&g.Objective=="Open the station's main doors",$"round by the left luggage office and the food hall to the entrance hall and the main doors' shutters {Spot()}");
         g.Interact();await Frames(130);
-        Check(g.Opened.Contains(doors.Name)&&doors.Body.Position.DistanceTo(doors.Rest.Origin+Vector3.Up*doors.Open)<.01f&&g.Objective=="Climb the grand stair"&&g.ObjectivePosition==Hoshikawa.World.StationPoint(Hoshikawa.World.StairBars,F1),
+        Check(g.Opened.Contains(doors.Name)&&doors.Body.Position.DistanceTo(doors.Rest.Origin+Vector3.Up*doors.Open)<.01f&&g.Objective=="Climb the grand stair"&&g.ObjectivePosition==Hoshikawa.World.StationPoint(Hoshikawa.World.GrandStairFoot,F1),
             "from the entrance hall the main doors' shutters roll up, the fire shutter with them, and the objective turns to the grand stair");
         await Through((66,-28),(66,-20),(66,-6),(66,3),(78,8),(98,8));await Frames(5);
-        Check(g.ToastTitle=="TO BE CONTINUED"&&!await Head(StationPlan(new(100,14)),true,120),$"back through the fire shutter to the concourse, where the grand stair stays barred and leg 1 ends for now {Spot()}");
+        Check(g.ToastTitle!="TO BE CONTINUED"&&g.Objective=="Climb the grand stair",$"back through the fire shutter to the concourse, where the grand stair stands open {Spot()}");
         // A defeat now brings her back to the Machine room's Starwell, inside, the doors she opened still open.
         g.Player.Health=1;g.Player.Invulnerable=0;g.Player.Stun=0;g.Player.ReceiveHit(g.Enemies[0],false);felled=g.Mode==GameMode.Defeated;g.Retry();await Frames(5);
         Check(felled&&Standing(B1)&&!g.World.Visible&&g.Station.Visible&&new Vector2(g.Player.GlobalPosition.X,g.Player.GlobalPosition.Z).DistanceTo(machineWell+new Vector2(0,2))<.5f&&g.ToastTitle=="BACK AT THE STARWELL"
@@ -2172,6 +2173,83 @@ public static class IntegrationCheck
         g.Player.Health=1;g.Player.Invulnerable=0;g.Player.Stun=0;g.Player.ReceiveHit(g.Enemies[0],false);felled=g.Mode==GameMode.Defeated;g.Retry();await Frames(5);
         Check(felled&&g.RestedAt==machine&&Standing(B1)&&!g.World.Visible&&g.Station.Visible&&new Vector2(g.Player.GlobalPosition.X,g.Player.GlobalPosition.Z).DistanceTo(machineWell+new Vector2(0,2))<.5f
             &&g.ToastTitle=="BACK AT THE STARWELL"&&g.Camera.GlobalPosition.DistanceTo(g.Player.GlobalPosition)<12,$"a defeat on the Forecourt brings her back in to the Machine room's Starwell, the camera with her {Spot()}");
+        // Leg 2, in again at the main doors with the Machine room her Starwell. The department store's door, S7, is shut from the entrance
+        // hall's side. Up the grand stair to the Lobby's Starwell on 2F, whose staff stair down to platform 1 ends at S6, shut from its side;
+        // round 2F's east half by the dormitory, the canteen, the south balcony and the catwalk, the departure board's cell on its ledge, and
+        // over the footbridge, fallen in at its north end, down to platform 1; through the fifth old car past the fallen canopy to S6, opened
+        // from the platform, and over the staff crossing to Platform 2's Starwell, where the underpass stair's bars end leg 2 for now.
+        var s7=PartNamed("Department store door");var s6=PartNamed("Platform 1 shutter");
+        int lobby=Array.FindIndex(Hoshikawa.World.SavePoints,s=>s.Place=="Lobby"),platform=Array.FindIndex(Hoshikawa.World.SavePoints,s=>s.Place=="Platform 2");
+        Aside();Place(g.Player,Inside(66,-31.4f,F1));await Frames(5);
+        await Through((62,-30),(55.6f,-30));
+        Check(g.Interaction()==("ladder",Localization.T("GATE")),"the department store's door stands shut in the entrance hall's west wall");
+        g.Interact();Check(!g.Opened.Contains(s7.Name)&&g.ToastTitle=="IT WILL NOT OPEN FROM THIS SIDE"&&!await Head(StationPlan(new(50,-30)),true,120),"and it will not open from the entrance hall's side");
+        await Through((62,-30),(66,-28),(66,-20),(66,-6),(66,3),(78,8),(100,9));
+        Check(Standing(F1)&&g.Objective=="Climb the grand stair"&&g.ObjectivePosition==Hoshikawa.World.StationPoint(Hoshikawa.World.GrandStairFoot,F1),$"to the grand stair's foot, which the objective marks {Spot()}");
+        await Through((100,16),(100,23),(100,25),(101,27),(102.5f,29.4f));await Frames(5);
+        Check(Standing(F2)&&g.Interaction().Icon==Hud.StardustIcon&&g.Objective=="Cross to platform 2"&&g.ObjectivePosition==Hoshikawa.World.StationPoint(Hoshikawa.World.PlatformWell,F1)
+            &&g.GetNode<OmniLight3D>("Save point light Lobby").GlobalPosition.Y>StationLevel(F2),$"up the grand stair to 2F's Lobby and its Starwell, and the objective turns to platform 2 {Spot()}");
+        await Tap(Key.E);Check(g.Mode==GameMode.Rest&&g.RestedAt==lobby,"Mio rests at the Lobby's Starwell");await Tap(Key.Escape);Aside();
+        g.Player.Health=1;g.Player.Invulnerable=0;g.Player.Stun=0;g.Player.ReceiveHit(g.Enemies[0],false);felled=g.Mode==GameMode.Defeated;g.Retry();await Frames(5);
+        Check(felled&&Standing(F2)&&Hoshikawa.World.StationFrame(g.Player.GlobalPosition).DistanceTo(Hoshikawa.World.LobbyWell-new Vector2(0,2))<.5f&&g.ToastTitle=="BACK AT THE STARWELL",
+            $"a defeat brings her back to it, on 2F {Spot()}");Aside();
+        await Through((100.4f,25.8f),(98,25.8f),(98,28),(98,33.2f),(98,34));
+        Check(Standing(F1)&&g.Interaction()==("ladder",Localization.T("SHUTTER")),$"down the Lobby's staff stair to S6's shutter onto platform 1 {Spot()}");
+        g.Interact();Check(!g.Opened.Contains(s6.Name)&&g.ToastTitle=="IT WILL NOT OPEN FROM THIS SIDE"&&!await Head(StationPlan(new(98,37.6f)),true,120),"and it will not rise from the staff stair's side");
+        await Through((98,33.2f),(98,26.5f),(98,25.8f),(100.4f,25.8f));
+        await Through((104.6f,30.5f),(107,30.5f),(121,30.5f),(121,27),(121,24),(116,20),(112,15.5f),(112,10.5f),(112,7),(108,3.5f),(105,3.5f),(92,3.5f),(80,3.5f),(78,4.2f),(78,6),(78,15));
+        Check(Standing(F2),$"east along the Lobby corridor, through the dormitory and the canteen, west along the south balcony and on to the catwalk over the concourse {Spot()}");
+        while(g.Player.Inventory.Count("cell")>=g.Player.Inventory.Capacity("cell"))g.Player.Inventory.Take("cell");
+        await Through((79.6f,15),(81.6f,15));await Frames(5);var boardCell=g.World.Pickups.Single(p=>p.Item=="cell"&&Hoshikawa.World.StationFrame(p.Node.GlobalPosition).DistanceTo(new(82.2f,15))<.3f).Node;
+        Check(Standing(F2)&&g.Interaction().Icon=="resonance",$"off the catwalk on to the departure board's top, where a resonance cell lies {Spot()}");g.Interact();Check(!boardCell.Visible,"and she takes it");
+        await Through((79.6f,15),(78,15),(78,20),(78,27.5f),(78,30.5f),(78.5f,33),(78.5f,39),(78.5f,50));
+        Check(Standing(F2)&&!await Head(StationPlan(new(78.5f,57)),true,150),$"along the north corridor and out over the tracks on the footbridge, fallen in short of platform 2 {Spot()}");
+        await Through((78.5f,39),(76.6f,39),(72,39),(67.4f,39),(66,40));
+        Check(Standing(F1)&&Hoshikawa.World.StationFrame(g.Player.GlobalPosition).Y>36,$"down the footbridge's stair to platform 1 {Spot()}");
+        await Through((66,41.3f));
+        Check(!await Head(StationPlan(new(90,41.3f)),true,300)&&Hoshikawa.World.StationFrame(g.Player.GlobalPosition).X>82,$"where the fallen canopy blocks the platform east {Spot()}");
+        await Through((82,42.4f),(82,44.5f),(97.5f,44.5f),(98,42.4f),(98,41),(98,37.6f));
+        Check(Standing(F1)&&g.Interaction()==("ladder",Localization.T("SHUTTER")),$"through the fifth old car past it, back along the platform to S6 {Spot()}");
+        g.Interact();await Frames(130);
+        Check(g.Opened.Contains(s6.Name)&&s6.Body.Position.DistanceTo(s6.Rest.Origin+Vector3.Up*s6.Open)<.01f,"from platform 1 S6 rolls up, the shortcut back to the Lobby's Starwell");
+        await Through((98,34),(98,37.6f));
+        await Through((110,39),(122,39),(127,40.5f),(127,47),(127,53.5f),(122,55),(122,60),(100,60),(64,60),(56,60),(30,57),(17,55));await Frames(5);
+        Check(Standing(F1)&&g.Interaction().Icon==Hud.StardustIcon&&g.Objective=="Take the underpass stair"&&g.ObjectivePosition==Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassBars,F1),
+            $"over the staff crossing and west along platform 2 to its Starwell, and the objective turns to the underpass stair {Spot()}");
+        await Tap(Key.E);Check(g.Mode==GameMode.Rest&&g.RestedAt==platform,"Mio rests at Platform 2's Starwell");await Tap(Key.Escape);Aside();
+        g.Player.Health=1;g.Player.Invulnerable=0;g.Player.Stun=0;g.Player.ReceiveHit(g.Enemies[0],false);felled=g.Mode==GameMode.Defeated;g.Retry();await Frames(5);
+        Check(felled&&Standing(F1)&&Hoshikawa.World.StationFrame(g.Player.GlobalPosition).DistanceTo(Hoshikawa.World.PlatformWell-new Vector2(0,2))<.5f&&g.ToastTitle=="BACK AT THE STARWELL",
+            $"a defeat brings her back to it, on the platform {Spot()}");Aside();
+        await Through((30,60),(61,59.8f));await Frames(5);
+        Check(g.ToastTitle=="TO BE CONTINUED"&&!await Head(StationPlan(new(61,55)),true,120),$"at the underpass stair's bars leg 2 ends for now {Spot()}");
+        // The platform route: off platform 2's west end on to the track bed, which she cannot climb back out of, west along it past the old
+        // trolley, the old line's gate S5 shut across it, and up platform 1's west ramp; round the west wing's rooms and the hotel into the
+        // department store, whose shelves tip across its aisles at her, to S7, opened from the store; then the east branch, down into the
+        // derailed car at its west door and out of its east one, too high to climb back, to the footbridge stair.
+        float trackBed=StationLevel(F1)-Hoshikawa.World.BedDepth;
+        await Through((40,60),(20,55),(12,54),(12,50));await Frames(20);
+        Check(g.Player.IsOnFloor()&&Math.Abs(g.Player.GlobalPosition.Y-trackBed)<.3f&&!await Head(StationPlan(new(12,55)),true,120),$"off platform 2's west end she drops to the track bed and cannot climb back {Spot()}");
+        await Through((2,48),(-2,46.6f),(-9.2f,46.6f),(-9.2f,44.5f));
+        Check(Math.Abs(g.Player.GlobalPosition.Y-trackBed)<.3f&&!await Head(StationPlan(new(-13,44.5f)),true,120),$"west along the bed past the trolley, where S5 stays shut across the old line {Spot()}");
+        await Through((-9.2f,40),(-5,39),(-2,39));Check(Standing(F1),$"up platform 1's west ramp {Spot()}");
+        await Through((25,39),(25,35),(25,30),(17,28.5f),(9,28.5f),(9,21),(9,17),(25,17),(25,14),(25,9),(17,7.5f),(9,7.5f),(8,2),(8,-4),(8,-8),(18,-12),(18,-15.6f),(18,-18.6f));
+        Check(Standing(F1)&&Hoshikawa.World.StationRoomAt(Hoshikawa.World.StationFrame(g.Player.GlobalPosition),F1)?.Name=="Department store",
+            $"round the west wing by the platform office, the lockers, the crew room and the station master's office, through the hotel to the department store {Spot()}");
+        var north=PartNamed("North aisle shelf");g.Player.Health=g.Player.MaxHealth;g.Player.Invulnerable=0;hp=g.Player.Health;
+        await Through((30,-19));await WalkTo(StationPlan(new(34,-19)),false);for(int i=0;i<120&&north.Body.Visible;i++)await Frames(1);
+        Check(g.Sprung.Contains(north.Name)&&!north.Body.Visible&&Math.Abs(hp-g.Player.Health-Enemy.StrikeDamage/growth.Scale("def"))<.01f,$"the north aisle's shelf tips across it on her, strikes like a patrol and breaks ({hp-g.Player.Health:F0})");
+        g.Player.Invulnerable=1e9f;
+        await Through((47,-19),(49,-19),(49,-25),(30,-25),(10,-25),(4.5f,-25),(4.5f,-31),(10,-31),(30,-31),(49,-31),(50.4f,-30));
+        Check(g.Sprung.Contains("Middle aisle shelf")&&g.Sprung.Contains("South aisle shelf")&&g.Interaction()==("ladder",Localization.T("GATE")),$"along the other two aisles, whose shelves tip too, to S7 {Spot()}");
+        g.Interact();await Frames(130);Check(g.Opened.Contains(s7.Name)&&Down(s7),"from the store S7 swings open, the shortcut back to the Forecourt");
+        await Through((55.4f,-30),(57,-30));Check(Standing(F1)&&Hoshikawa.World.StationRoomAt(Hoshikawa.World.StationFrame(g.Player.GlobalPosition),F1)?.Name=="Entrance hall",$"through it to the entrance hall {Spot()}");
+        Place(g.Player,Inside(20,39,F1));await Frames(5);
+        await Through((40,41.3f),(43.2f,41.6f),(43.2f,44.4f),(58.8f,44.4f),(59.4f,43.2f),(59.4f,41.4f));await Frames(30);
+        Check(Standing(F1)&&!await Head(StationPlan(new(59.4f,44.4f)),true,120),$"the east branch steps down into the derailed car at its west door, climbs it and drops out of its east door, too high to climb back {Spot()}");
+        await Through((66,41.3f),(67.4f,39),(72,39),(76.4f,39),(77.5f,39));Check(Standing(F2),$"back up the footbridge stair {Spot()}");
+        // Rested at the Machine room again for the rest of the run, a rest which stands the shelves up again.
+        Place(g.Player,new(machineWell.X-2,StationLevel(B1)+.1f,machineWell.Y));await Frames(10);await Tap(Key.E);
+        Check(g.Mode==GameMode.Rest&&g.RestedAt==machine&&north.Body.Visible&&!g.Sprung.Contains(north.Name),"back at the Machine room's Starwell, whose rest stands the store's shelves up again");await Tap(Key.Escape);Aside();
         // Out once more by the main doors, for the old line.
         Aside();Place(g.Player,Inside(66,-33.6f,F1));await Frames(5);await Tap(Key.E);await Frames(5);
         Check(!g.InsideStation&&g.World.Visible&&g.Region==Hoshikawa.World.StationName,$"out again onto the Forecourt {g.Player.GlobalPosition}");
@@ -2256,7 +2334,8 @@ public static class IntegrationCheck
                 ("Items",17,278),("Settings",17,278),("Use",17,138),("Back",17,138),("Supplies",13,378),("Key items",13,378),("The train with no passengers",19,360),
                 ("Head outside",17,340),("Speak to Renji at the workshop",17,340),("Clear the old relay road",17,340),("Restart the manual relay",17,340),("Return to Renji in Hoshikawa",17,340),
                 ("Get ready to set out ({0}/4)",17,340),("Mend Renji's telephone",17,340),("Bring Renji his telephone",17,340),("Go home and rest",17,340),("Meet the others at the rockfall",17,340),("Take the station road east",17,340),
-                ("Find the parcels key",17,340),("Reach the parcels door",17,340),("Open the station's main doors",17,340),("Climb the grand stair",17,340)};
+                ("Find the parcels key",17,340),("Reach the parcels door",17,340),("Open the station's main doors",17,340),("Climb the grand stair",17,340),
+                ("Cross to platform 2",17,340),("Take the underpass stair",17,340)};
             var overflow=tight.Where(t=>Width(t.Text,t.Size)>t.Room).Select(t=>t.Text).ToArray();
             Check(overflow.Length==0,$"{name}: every menu, control and panel string fits its fixed box {string.Join(" | ",overflow)}");
             var stats=Stats.All.Where(s=>Width(s.Short,17,serif)>120).Select(s=>s.Short).ToArray();

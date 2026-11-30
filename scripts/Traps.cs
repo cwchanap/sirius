@@ -1,10 +1,10 @@
 using Godot;
 namespace Hoshikawa;
 
-// Tunnel Mountain's traps, World.Parts rows: a rotten plank gives way a moment after Mio steps on it, and a rolling load, parked in plain
-// sight at the head of its run, rumbles and rolls down it once she comes near its foot. Each stays sprung until a rest re-arms them all.
-// A lock-in yard's gates drop behind her as she steps in and lift once its robots are all shut down, for good, or once she is out of it
-// again, by a drop or a defeat. Far robots are not simulated: beyond FarOff metres one stops and hides until she comes back within NearBy.
+// Tunnel Mountain's traps, World.Parts rows: a rotten plank gives way a moment after Mio steps on it, a rolling load, parked in plain
+// sight at the head of its run, rumbles and rolls down it once she comes near its foot, and a station shelf tips across its aisle.
+// Each stays sprung until a rest re-arms them all. A lock-in yard's gates drop behind her as she steps in and lift once its robots are
+// all shut down, for good, or once she is out of it again, by a drop or a defeat. Far robots are not simulated: beyond FarOff metres one stops and hides until she comes back within NearBy.
 public partial class Game
 {
     public const float Roll=6.5f,Give=.3f,FarOff=75,NearBy=70;
@@ -17,6 +17,8 @@ public partial class Game
     private readonly Dictionary<string,float> giving=new();
     private readonly Dictionary<string,float> rolling=new();
     private readonly HashSet<string> struckBy=new();
+    // How far each sprung shelf has tipped, 0 standing to 1 down.
+    private readonly Dictionary<string,float> tipping=new();
     private void Traps(float dt)
     {
         var mio=Player.GlobalPosition;static float Flat(Vector3 v)=>new Vector2(v.X,v.Z).Length();
@@ -29,6 +31,18 @@ public partial class Game
                 g+=dt;giving[t.Name]=g;var body=(StaticBody3D)t.Body;if(g<Give)continue;
                 float f=Math.Min(1,g-Give);body.CollisionLayer=0;body.Position=t.Rest.Origin+Vector3.Down*8*f*f;
                 if(f>=1){giving.Remove(t.Name);body.Visible=false;}
+            }
+            if(t.Kind=="shelf")
+            {
+                // A shelf tips across its aisle once she comes near where it lands, strikes her if she is under it as it comes down, and
+                // breaks, out of the way.
+                if(!Sprung.Contains(t.Name)&&Flat(t.From-mio)<2.4f&&Math.Abs(mio.Y-t.From.Y)<2){Sprung.Add(t.Name);tipping[t.Name]=0;((AnimatableBody3D)t.Body).CollisionLayer=0;Sound("guard");}
+                if(!tipping.TryGetValue(t.Name,out float tip))continue;
+                tip=Math.Min(1,tip+dt/.45f);tipping[t.Name]=tip;t.Swing(t.Open*tip*tip);
+                var aisle=(t.From-t.To).Normalized();var under=mio-t.To;float reach=under.Dot(aisle),side=under.Dot(new Vector3(-aisle.Z,0,aisle.X));
+                if(tip>.75f&&!struckBy.Contains(t.Name)&&reach>-.3f&&reach<t.Size+.3f&&Math.Abs(side)<t.Span/2+.3f&&under.Y>-1&&under.Y<2){struckBy.Add(t.Name);Player.Crush(aisle);}
+                if(tip>=1){tipping.Remove(t.Name);t.Body.Visible=false;Dust(t.From,1.4f,12);Sound("break");CameraShake=.12f;}
+                continue;
             }
             if(!t.Rolls)continue;
             if(!Sprung.Contains(t.Name)&&Flat(t.To-mio)<2.4f&&Math.Abs(mio.Y-t.To.Y)<2){Sprung.Add(t.Name);rolling[t.Name]=0;((StaticBody3D)t.Body).CollisionLayer=0;Sound("slam");CameraShake=.12f;}
@@ -99,6 +113,7 @@ public partial class Game
                 }
         }
         lowered.Clear();foreach(var t in World.Parts.Where(p=>p.Kind=="lock"))Drop(t,0);
+        tipping.Clear();foreach(var t in World.Parts.Where(p=>p.Kind=="shelf")){t.Swing(0);t.Body.Visible=true;((AnimatableBody3D)t.Body).CollisionLayer=1;}
     }
     private void Cull()
     {

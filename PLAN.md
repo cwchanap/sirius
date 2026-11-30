@@ -295,6 +295,15 @@ Plan: the proposal doc in the project's Claude Docs (audit, per-screen keep/remo
 - [x] Joined to the Outside map (HPA-1252): the parcels door and the main doors lead to its loading bay and its Forecourt, the Machine room is the sixth Starwell, a defeat on either side of the doors brings Mio back to the Starwell she rested at, and the station's three pouches are the prologue's fifth to seventh; the self-test plays it from the unlocked parcels door with the earlier four pouches held.
 - [ ] Metal on the Mac: looks, feel and frame rate; separate tasks for the art and sound (HPA-1256, HPA-1257, HPA-1258).
 
+## Hoshikawa Station, inside part 2: leg 2 and the platform route (HPA-1254)
+
+- [x] 2F's east half round the concourse's open well (the Lobby and its Starwell at the grand stair's top, the Lobby corridor, the dormitory, the canteen, the south balcony and the catwalk, railed out of Mio's jump but for two drops and the departure board's ledge), the north corridor with its fire shutter jammed, and the footbridge over the tracks, fallen in at its north end, with its stair down to platform 1.
+- [x] The platforms and tracks outside the building, each cell with its own level: platform 1, cut by two fallen canopies, its west ramp the only way off the track bed 1.6 m below, platform 2 and its Starwell, the staff crossing, the old local train on track 1 (a dead-end car, a walk-through car and the derailed car whose high east door is a one-way drop), the old trolley, S5 shut across the old line, the rail gates, track 3 behind its fence, the signal cabin and the underpass stair, barred, where TO BE CONTINUED shows.
+- [x] S6, the staff stair's shutter, opened from platform 1, and S7, the department store's door, opened from the store; the west branch through the west wing's rooms, the hotel and the store, whose three shelves tip across its aisles and strike once until a rest stands them up.
+- [x] 26 more robots (63 inside in all), five more cells, two signboards, the objective moving on at each Starwell reached (grand stair, platform 2, underpass stair), their words in all three languages.
+- [x] `StationTest` floods three floors with levels: everything reached with every shortcut shut and nothing past the paid side, S5, the rail gates, track 3 or the crossing's east bed; the track bed left only by the ramp; nothing outside reachable by a running jump; S6 and S7 earned from their far sides; leg 2, the platform route and the walks back within a tenth of the plan's; every place back to a Starwell or a door out. The self-test walks leg 2 and the platform route, rests at both new Starwells and comes back to each after a defeat, in all three languages.
+- [ ] Metal on the Mac: looks, feel, the render cost of the two new inside viewpoints; leg 3, 2F's west half, the signal cabin and B2 come later.
+
 ## A longer opening (開場劇情)
 
 - [x] Rename the cast to the 2026-10-23 name table (Renji, Chiaki, Haruka, Sota, Naomi, Emiko; Mio's family name Minase) in code, both translations, the glossary, voice files and portraits.
