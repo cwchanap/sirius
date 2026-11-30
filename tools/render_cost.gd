@@ -1,7 +1,7 @@
 extends SceneTree
 # Render cost at three village viewpoints, four in Tunnel Mountain (the Court, the Row, the Signal yard and the Mast), three on
 # Hoshikawa Station's outside (the tunnel arrival facing east, the forecourt facing north to the station and the yard facing the gantry)
-# and two inside it (the concourse and the mall's south alley). Draw calls and primitives repeat exactly, so compare those between commits;
+# and four inside it (the concourse, the mall's south alley, the catwalk over the concourse on 2F and platform 1 under the train shed). Draw calls and primitives repeat exactly, so compare those between commits;
 # fps and CPU render time drift with machine load. GPU time reads 0 under Metal Forward Mobile, so it is not sampled.
 const SETTLE_FRAMES=90
 const SAMPLE_FRAMES=240
@@ -73,7 +73,7 @@ func run():
 	print("RENDER station-portal sample=steady-state eye=",eye," pitch_deg=",snapped(rad_to_deg(pitch),.1)," blackout=",game.get("Blackout")," share=",game.get("RevealShare")," settle_frames=",SETTLE_FRAMES," sample_frames=",SAMPLE_FRAMES," draws=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," prims=",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," cpu_ms_median=",steady_cpu," fps=",Engine.get_frames_per_second())
 	# The station's inside is shown in the valley's place once Mio goes in.
 	game.call("EnterStation","PARCELS DOOR")
-	for spot in [Vector3(2070,300.1,-2014),Vector3(2060,295.1,-1968)]:
+	for spot in [Vector3(2070,300.1,-2014),Vector3(2060,295.1,-1968),Vector3(2078,305.1,-2016),Vector3(2062,300.1,-2039)]:
 		mio.position=spot
 		mio.velocity=Vector3.ZERO
 		for i in range(SETTLE_FRAMES): await process_frame
