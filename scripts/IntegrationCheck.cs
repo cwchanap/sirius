@@ -2220,8 +2220,11 @@ public static class IntegrationCheck
         g.Player.Health=1;g.Player.Invulnerable=0;g.Player.Stun=0;g.Player.ReceiveHit(g.Enemies[0],false);felled=g.Mode==GameMode.Defeated;g.Retry();await Frames(5);
         Check(felled&&Standing(F1)&&Hoshikawa.World.StationFrame(g.Player.GlobalPosition).DistanceTo(Hoshikawa.World.PlatformWell-new Vector2(0,2))<.5f&&g.ToastTitle=="BACK AT THE STARWELL",
             $"a defeat brings her back to it, on the platform {Spot()}");Aside();
-        await Through((30,60),(61,59.8f));await Frames(5);
-        Check(g.ToastTitle=="TO BE CONTINUED"&&!await Head(StationPlan(new(61,55)),true,120),$"at the underpass stair's bars leg 2 ends for now {Spot()}");
+        // Had she come up the grand stair before opening the main doors, the bars would wait for them, as the objective does.
+        g.Opened.Remove("Main doors");await Through((30,60),(61,59.8f));await Frames(5);
+        Check(g.ToastTitle!="TO BE CONTINUED"&&g.Objective=="Open the station's main doors",$"with the main doors still shut the underpass stair's bars do not end it yet {Spot()}");
+        g.Opened.Add("Main doors");await Frames(5);
+        Check(g.ToastTitle=="TO BE CONTINUED"&&!await Head(StationPlan(new(61,55)),true,120),$"once they are open, at the underpass stair's bars leg 2 ends for now {Spot()}");
         g.Reached.Remove("Lobby");Check(g.Objective=="Take the underpass stair"&&g.ObjectivePosition.DistanceTo(Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassBars,F1))<.1f,
             "and it still points to the underpass stair had she passed the Lobby's Starwell by");g.Reached.Add("Lobby");
         // The platform route: off platform 2's west end on to the track bed, which she cannot climb back out of, west along it past the old
