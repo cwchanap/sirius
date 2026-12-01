@@ -200,9 +200,10 @@ public partial class Game : Node3D
                 previousRegion=Region;Toast(Region.ToUpperInvariant(),seconds:3.5f);
             }
             if(Locked!=null&&(Locked.Dead||Locked.GlobalPosition.DistanceTo(Player.GlobalPosition)>22||!SameFloor(Locked)))Locked=null;
-            // Inside, the Starwells she reaches move the objective on, and the platform route ends, for now, at the underpass stair's bars.
+            // Inside, the Starwells she reaches move the objective on, and the platform route ends, for now, at the underpass stair's bars, once
+            // the objective has come to them: the grand stair is open before the main doors are.
             if(InsideStation&&SavePointHere is var here and >=0)Reached.Add(Hoshikawa.World.SavePoints[here].Place);
-            if(!barred&&Reached.Contains("Platform 2")&&Player.GlobalPosition.DistanceTo(Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassBars,Hoshikawa.World.F1))<4){barred=true;Toast("TO BE CONTINUED",seconds:6);}
+            if(!barred&&StationStage==3&&Player.GlobalPosition.DistanceTo(Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassBars,Hoshikawa.World.F1))<4){barred=true;Toast("TO BE CONTINUED",seconds:6);}
             Traps(dt);Cull();
             if(Locked!=null)
             {var to=Locked.GlobalPosition-Player.GlobalPosition;CameraYaw=Mathf.LerpAngle(CameraYaw,Mathf.Atan2(-to.X,-to.Z),dt*3.8f);}
