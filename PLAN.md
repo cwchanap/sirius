@@ -363,5 +363,6 @@ Plan: the proposal doc in the project's Claude Docs (audit, per-screen keep/remo
 - [x] Review from the follow camera (`tools/review_terrain.gd`): oversized clover grass in lime, masonry on every cliff, an orange road with a blurred edge, strip footpaths, flat far ground.
 - [x] Five ground textures from Codex (`assets/art/terrain/`), VRAM compressed, and `terrain.gdshader` rewritten round them: each laid at two scales, toned in the shader, with dry drifts, soil on steepening ground, natural rock on cliffs and gravel at the waterlines.
 - [x] Footpaths painted on the terrain from `World.Paths` instead of laid as strips; loose stones wear the rock.
-- [ ] Before and after along the Old Relay Road, the self-test in Japanese and Traditional Chinese and under Metal, and a render cost comparison.
+- [x] Before and after along the Old Relay Road (cloud, software Vulkan). What they showed is fixed in the shader: turf hung down the cliffs' top cells in teeth, so a steep triangle is now rock by its own normal; sunlit rock matched the road, so its tone is cooler and darker and its projection follows the triangle. The shader reads a texture only where it shows: two samples on open lawn, six on whole rock. CI passed the self-test in all three languages (1,082 checks each) and e2e; draw counts against main are in `VERIFICATION.md`.
+- [ ] The self-test and the frame rate under Metal.
 - [ ] Tunnel Mountain and the station's outside: review their ground the same way (they share the shader, so they already wear the new textures).

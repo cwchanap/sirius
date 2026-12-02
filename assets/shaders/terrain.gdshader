@@ -39,27 +39,43 @@ void fragment() {
     path=max(path,plaza);
     // The paint's edge is broken up where it fades, and the grass beside it is trodden dry.
     float worn=smoothstep(.4,.6,path+4.0*path*(1.0-path)*(fine-.5)*.7);
-    float slope=1.0-n.y;
+    // A vertex's normal is the ground's own at that point, so across a cliff's top cell it runs from level to sheer and the turf hung down
+    // the face in teeth along the cells' diagonals. A steep triangle is rock all over: its own normal counts once it is steep.
+    vec3 face=normalize(cross(wx,wy));if(face.y<0.0)face=-face;
+    float slope=1.0-n.y,steep=1.0-face.y,sheer=smoothstep(.2,.4,steep);
     // Drier, rougher turf lies in drifts, more of it on the slopes, and along the paths.
     float dry=max(smoothstep(.5,.75,drift+slope*.6),smoothstep(.05,.5,path)*.55);
-    vec3 turf=mix(lay(grass_map,p*.3,dx*.3,dy*.3,far,GRASS,vec3(.093,.156,.034),2.2),lay(meadow_map,p*.27,dx*.27,dy*.27,far,MEADOW,vec3(.202,.195,.054),1.5),dry);
-    turf*=mix(vec3(.84,.9,.86),vec3(1.12,1.07,.94),noise(p*.021+3.1));
-    // The road is packed earth, pebbly in drifts.
-    vec3 earth=lay(earth_map,p*.3,dx*.3,dy*.3,far,EARTH,vec3(.332,.238,.138),2.5);
-    earth=mix(earth,lay(gravel_map,p*.45,dx*.45,dy*.45,far,GRAVEL,vec3(.25,.2,.14),1.0),smoothstep(.5,.8,noise(p*.3+11.0)*.6+fine*.4)*.6);
     // Bare soil shows through where the ground steepens, before the rock.
-    turf=mix(turf,earth*vec3(.62,.56,.5),smoothstep(.14,.26,slope+(fine-.5)*.1)*.5);
-    ALBEDO=mix(turf,earth*mix(vec3(.78,.75,.72),vec3(1.0),smoothstep(.5,1.0,path))*mix(.88,1.06,drift),worn);
-    // Rock is projected from whichever side faces it, so cliffs and gorge walls are not streaked by a top-down projection.
-    float rocky=smoothstep(.22,.5,slope+(drift-.5)*.12)*rocks;
+    float soil=smoothstep(.14,.26,slope+(fine-.5)*.1)*.5;
+    float rocky=smoothstep(.22,.5,max(slope,steep*sheer)+(drift-.5)*.12)*rocks;
+    // UV2.x is World.Shore(), the ground's height above the waterline: wet earth from .35 m down, then gravel by the water.
+    float wet=1.0-smoothstep(.05,.35,UV2.x);
+    // A texture is read only where it shows: open lawn takes the grass's two samples alone, and under whole rock, which lets 8% of
+    // the ground through, that ground is the grass's flat tone.
+    vec3 turf=vec3(.093,.156,.034),earth=vec3(0.0);
+    bool under=rocky<1.0;
+    if(under&&worn<1.0){
+        turf=lay(grass_map,p*.3,dx*.3,dy*.3,far,GRASS,turf,2.2);
+        if(dry>0.0)turf=mix(turf,lay(meadow_map,p*.27,dx*.27,dy*.27,far,MEADOW,vec3(.202,.195,.054),1.5),dry);
+        turf*=mix(vec3(.84,.9,.86),vec3(1.12,1.07,.94),noise(p*.021+3.1));
+    }
+    // The road is packed earth, pebbly in drifts.
+    if(under&&(worn>0.0||soil>0.0)||wet>0.0){
+        earth=lay(earth_map,p*.3,dx*.3,dy*.3,far,EARTH,vec3(.332,.238,.138),2.5);
+        float pebbly=smoothstep(.5,.8,noise(p*.3+11.0)*.6+fine*.4)*.6;
+        if(pebbly>0.0)earth=mix(earth,lay(gravel_map,p*.45,dx*.45,dy*.45,far,GRAVEL,vec3(.25,.2,.14),1.0),pebbly);
+    }
+    ALBEDO=turf;
+    if(under)ALBEDO=mix(mix(turf,earth*vec3(.62,.56,.5),soil),earth*mix(vec3(.78,.75,.72),vec3(1.0),smoothstep(.5,1.0,path))*mix(.88,1.06,drift),worn);
+    // Rock is projected from whichever side faces it, so cliffs and gorge walls are not streaked by a top-down projection; on a sheer
+    // triangle that side is mostly the triangle's own, since its top and bottom vertices' normals still point up. Its tone is cooler
+    // and darker than the road's, which in sunlight it otherwise matched.
     if(rocky>0.0){
-        vec3 w=pow(abs(n),vec3(4.0));w/=w.x+w.y+w.z;vec3 tone=vec3(.2,.18,.15);
+        vec3 w=pow(abs(mix(n,face,sheer*.7)),vec3(4.0));w/=w.x+w.y+w.z;vec3 tone=vec3(.165,.155,.14);
         vec3 stone=lay(rock_map,world.xz*.17,wx.xz*.17,wy.xz*.17,far,ROCK,tone,2.4)*w.y+lay(rock_map,world.xy*.17,wx.xy*.17,wy.xy*.17,far,ROCK,tone,2.4)*w.z
             +lay(rock_map,world.zy*.17,wx.zy*.17,wy.zy*.17,far,ROCK,tone,2.4)*w.x;
         ALBEDO=mix(ALBEDO,stone,rocky*.92);
     }
-    // UV2.x is World.Shore(), the ground's height above the waterline: wet earth from .35 m down, then gravel by the water.
-    float wet=1.0-smoothstep(.05,.35,UV2.x);
     if(wet>0.0){
         vec3 gravel=mix(earth*vec3(.42,.4,.36),textureGrad(gravel_map,p*.55,dx*.55,dy*.55).rgb*vec3(.62,.62,.6),.3+.6*smoothstep(.45,.95,wet));
         ALBEDO=mix(ALBEDO,gravel,smoothstep(0.0,.55,wet));
