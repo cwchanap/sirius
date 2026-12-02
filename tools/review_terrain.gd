@@ -1,0 +1,70 @@
+extends SceneTree
+
+# The ground as the player sees it: the follow camera's height and field of view round Hoshikawa and Komorebi, along the Old Relay Road,
+# in Tunnel Mountain's Court and on the station's forecourt, then a look straight down and the valley from above.
+# Usage: $GODOT_MONO --path . --script res://tools/review_terrain.gd [-- --out=subdir] [--only=name,name]
+func _initialize():
+	call_deferred("review")
+
+func review():
+	var out="res://artifacts/terrain"
+	var only=[]
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="): out+="/"+arg.substr(6)
+		if arg.begins_with("--only="): only=arg.substr(7).split(",")
+	DirAccess.make_dir_recursive_absolute(out)
+	var game=load("res://scenes/Main.tscn").instantiate()
+	root.add_child(game)
+	game.call("Start")
+	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	for i in range(15): await process_frame
+	game.set_process(false)
+	for node in game.get_children():
+		if node is CharacterBody3D: node.set_physics_process(false)
+		if node is AudioStreamPlayer: node.stop()
+		if node is CanvasLayer: node.visible=false
+	var camera=game.find_children("*","Camera3D",true,false)[0]
+	camera.reparent(game)
+	camera.far=400
+	camera.fov=59
+	# name, Mio (x, z), the way she looks (x, z), camera back, camera up, how far ahead of her it aims
+	var views=[
+		["square",Vector2(1,29),Vector2(-.2,-1),6.5,2.6,4.0],
+		["street",Vector2(1.5,6),Vector2(0,1),6.5,2.4,5.0],
+		["lawn",Vector2(-32,47),Vector2(1,-.35),6.5,2.4,5.0],
+		["paddies",Vector2(22.5,42),Vector2(.5,-1),6.5,2.8,6.0],
+		["riverbank",Vector2(40,1),Vector2(-1,-.5),6.5,2.6,5.0],
+		["meadow",Vector2(-44,30),Vector2(.3,-1),7.5,2.6,8.0],
+		["hillside",Vector2(-50,-30),Vector2(-1,-.3),7.5,2.8,6.0],
+		["road-north",Vector2(-2.2,-22),Vector2(0,-1),7.5,2.6,10.0],
+		["footpath",Vector2(8,15),Vector2(1,0),6.0,2.4,5.0],
+		["komorebi",Vector2(1,-243),Vector2(.25,-1),6.0,2.2,6.0],
+		["relay-switchback",Vector2(40,-32.8),Vector2(1,-.35),7.0,2.8,7.0],
+		["relay-high-road",Vector2(28,-72),Vector2(0,-1),7.5,2.8,9.0],
+		["relay-forest",Vector2(-9,-44),Vector2(-.3,-1),7.5,2.8,8.0],
+		["relay-quarry",Vector2(-24,-126),Vector2(-1,-.7),7.0,2.8,6.0],
+		["relay-plaza",Vector2(2,-152),Vector2(0,-1),7.5,3.0,9.0],
+		["court",Vector2(96,-153),Vector2(1,-.3),7.0,2.8,7.0],
+		["forecourt",Vector2(512,-74),Vector2(.3,-1),7.0,2.8,7.0],
+		["down",Vector2(-30,44),Vector2(0,-1),.01,16.0,0.0],
+		["valley",Vector2(0,31),Vector2(-.75,.84),42.0,26.0,0.0]]
+	var mio=game.get_node("Mio")
+	for view in views:
+		if only.size()>0 and not only.has(view[0]): continue
+		var at=view[1]
+		var hit=game.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x,200,at.y),Vector3(at.x,-60,at.y),1))
+		mio.position=hit.position+Vector3(0,.1,0)
+		mio.velocity=Vector3.ZERO
+		var way=Vector3(view[2].x,0,view[2].y).normalized()
+		mio.rotation.y=atan2(-way.x,-way.z)
+		mio.set_physics_process(true)
+		for i in range(40): await physics_frame
+		mio.set_physics_process(false)
+		camera.position=mio.position-way*view[3]+Vector3(0,view[4],0)
+		camera.look_at(mio.position+Vector3(0,1.1,0)+way*view[5])
+		for i in range(5): await process_frame
+		RenderingServer.force_draw()
+		assert(root.get_texture().get_image().save_png(out+"/"+view[0]+".png")==OK)
+		print("TERRAIN_CAPTURE ",view[0])
+	print("TERRAIN_REVIEW_OK")
+	quit()

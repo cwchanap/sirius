@@ -1,0 +1,64 @@
+# Terrain textures — generation record
+
+Generated 2026-12-01 (PST) with `codex exec` (codex-cli 0.172.0, model `gpt-6.2-sol`) calling its built-in image tool, on the owner's Mac, after she found the valley's ground unpromising: the old `material-atlas.png` grass was a painting of clover and blades that the terrain laid 6 m wide, so every leaf stood 30 cm across, and its masonry cell covered every natural cliff. One try each; every file below is byte-identical to its raw output in `~/.codex/generated_images/`. Raw outputs and Codex logs are in the gitignored `artifacts/terrain-art/` on the owner's machine.
+
+Each run read its prompt on stdin, with one line appended telling Codex where to put the file:
+
+```sh
+D=$PWD/artifacts/terrain-art
+{ cat $D/prompts/NAME.txt; printf '\nThen copy the generated image unchanged to %s/%s-1.png and print the path. Do not resize, recolour, crop, tile or otherwise edit it with code.\n' "$D" NAME; } \
+  | codex exec --skip-git-repo-check -s workspace-write -C "$D" - > $D/NAME-1.log 2>&1
+```
+
+| File | Size | Raw sha256 | Edits |
+|---|---|---|---|
+| `grass.png` | 1254×1254 | `48240bb93d2339704f635221849c537c4effd64b9f8439453d0b74c201389836` | none |
+| `meadow.png` | 1254×1254 | `bb168765d165b6d4123a1658ac45b477f6a6c204a1b49ecfc3082fb9d0f43f22` | none |
+| `earth.png` | 1254×1254 | `ea269befd17953c636473e3c90a73d05095668ac942d7e9d7cb6a25cb88317dc` | none |
+| `rock.png` | 1254×1254 | `a941f706c086785fcaae2668cd448f4124270efcd76e2dccbb9afc6e8972595b` | none |
+| `gravel.png` | 1254×1254 | `54719262db1923854c508090192e1ed256a8b46e124bb52530e7b5736d38f3df` | none |
+
+Each was checked tiled 2×2 at full size around the corner where four copies meet; none shows a seam as drawn (the step across each wrap is under twice the step between neighbouring columns inside the image). `terrain.gdshader` lays each one twice, the second six times larger and turned, so a faint seam would not line up with itself anyway.
+
+All five import VRAM compressed (`compress/mode=2`, `high_quality=true`, so BPTC on desktop) with mipmaps: 2.1 MB of video memory each, 10.5 MB together, where Lossless would take 8.4 MB each. `python3 tools/compress_textures.py assets/art/terrain/*.png` sets the mode; `high_quality` is set by hand in each `.import`.
+
+The shader does not use the paintings' own colours as they are: it divides each by its mean (the `GRASS`, `MEADOW`, `EARTH`, `ROCK` and `GRAVEL` constants, linear) and multiplies by a tone chosen in the game's light, deepening the brushwork about the mean. Regenerating a texture means measuring its linear mean again.
+
+## Prompts
+
+Every prompt starts with the same two lines:
+
+```
+Use your built-in image-generation tool to create a genuine AI raster. Do NOT draw it with Python/PIL/SVG/code; if you have no image tool print NO IMAGE TOOL and stop.
+Square image. A single seamless tileable ground texture for a 3D game terrain: the left edge continues the right edge and the top edge continues the bottom edge with no visible seam. Seen from directly above, flat orthographic, fills the whole square edge to edge, lighting neutral and evenly diffuse, no perspective, no cast shadows, no vignette, no text, no borders, no logos, no objects. Painterly naturalistic material for a warm anime JRPG set in a rural Japanese mountain valley in early summer: soft brushwork, fine detail at a small even scale, low contrast, restrained natural palette, no feature that stands out when the texture repeats.
+```
+
+### grass.png
+
+```
+Subject: a 3 metre by 3 metre patch of short wild lawn turf. Thousands of fine short grass blades as small soft overlapping strokes pointing every way, dense and even, completely covering the ground. Muted natural mid green with gentle drifts toward olive and deeper green, a few slightly paler sun-touched blades. Every blade is tiny at this scale: no large leaves, no clover, no flowers, no weeds, no bare soil, no dark holes, no bright highlights.
+```
+
+### meadow.png
+
+```
+Subject: a 3 metre by 3 metre patch of rough uncut summer meadow turf. Longer fine grass lying over in soft loose clumps and swirls, green mixed with many dry straw-yellow and tan blades and a little olive moss low down, thatchy and slightly worn. Warm yellow-olive green overall, clearly drier and paler than a lawn. Every blade is tiny at this scale: no large leaves, no clover, no flowers, no bare soil patches, no dark holes.
+```
+
+### earth.png
+
+```
+Subject: a 3 metre by 3 metre patch of the packed earth of an old village road. Fine compacted soil trodden smooth, with fine grit, a few tiny pebbles no bigger than a fingertip half pressed into it, faint hairline drying cracks and soft slightly darker damp drifts. Muted warm grey-brown to dusty tan, never orange or yellow, matte. No large stones, no puddles, no footprints, no wheel ruts, no grass, no leaves.
+```
+
+### rock.png
+
+```
+Subject: a 4 metre by 4 metre face of a natural weathered mountain cliff, seen flat-on. Massive fractured grey-brown andesite with irregular cracks and joints, small ledges and chipped facets, faint uneven horizontal bedding, darker weathering streaks and a little dull green moss and pale lichen in some crevices. Cool grey-brown with warm ochre staining. Natural bedrock only: no bricks, no masonry, no cut blocks, no mortar lines, no regular pattern, no separate boulders, no plants.
+```
+
+### gravel.png
+
+```
+Subject: a 2 metre by 2 metre patch of a mountain river gravel bar. Smooth water-rounded pebbles from 1 to 6 centimetres, closely packed and half bedded in coarse dark damp sand, mixed cool greys, slate blue-grey, tan and a few rust-brown stones, evenly sized and evenly spread. Matte and damp, no water, no shine, no large rocks, no plants, no leaves.
+```

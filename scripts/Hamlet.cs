@@ -25,13 +25,13 @@ public partial class World
         for(int i=0;i<6;i++)
         {
             float z=55.6f+i%3*.7f,x=BrookX(z)+(i-2.5f)*.55f,s=.35f+.12f*(i%3);
-            Sphere(this,"Spring stone",new(x,Height(x,z)+s*.2f,z),new(s,s*.5f,s*.8f),stone).Rotation=new(0,i*1.3f,0);
+            Sphere(this,"Spring stone",new(x,Height(x,z)+s*.2f,z),new(s,s*.5f,s*.8f),boulder).Rotation=new(0,i*1.3f,0);
         }
         for(float z=0;z<54;z+=4.5f)
         {
             if(Math.Abs(z-WheelAxle.Z)<1.5f)continue;
             float x=BrookX(z)+(((int)(z/4.5f))%2==0?1.95f:-1.95f),s=.3f+.15f*Mathf.Abs(Mathf.Sin(z));
-            Sphere(this,$"Bank stone {GetChildCount()}",new(x,Height(x,z)+s*.15f,z),new(s,s*.55f,s*.8f),stone).Rotation=new(0,z,0);
+            Sphere(this,$"Bank stone {GetChildCount()}",new(x,Height(x,z)+s*.15f,z),new(s,s*.55f,s*.8f),boulder).Rotation=new(0,z,0);
         }
         // Pebbles along the waterline and a few half-sunk rocks midstream, clear of the footbridge, the climb-out bank at z 33 and the water wheel; their own stream.
         var pebbles=new RandomNumberGenerator{Seed=4410};
@@ -197,7 +197,7 @@ public partial class World
         bool Raised(int i,int j)=>y[i,j]>MeshHeight(x0+i*s,z0+j*s)-.015f;
         for(int i=0;i<w;i++)for(int j=0;j<h;j++)if(Raised(i,j)||Raised(i+1,j)||Raised(i,j+1)||Raised(i+1,j+1)){V(i,j);V(i+1,j);V(i,j+1);V(i+1,j);V(i+1,j+1);V(i,j+1);}
         st.Index();var mesh=st.Commit();
-        var earth=new ShaderMaterial{Shader=GD.Load<Shader>("res://assets/shaders/terrain.gdshader")};earth.SetShaderParameter("atlas",GD.Load<Texture2D>("res://assets/art/material-atlas.png"));earth.SetShaderParameter("rocks",0f);
+        var earth=GroundMaterial(0);
         Mesh(this,"Aze levees",mesh,Vector3.Zero,earth);
         var body=new StaticBody3D{Name="Aze collision",CollisionMask=0};AddChild(body);body.AddChild(new CollisionShape3D{Shape=mesh.CreateTrimeshShape()});
         var still=new ShaderMaterial{Shader=GD.Load<Shader>("res://assets/shaders/paddy.gdshader")};

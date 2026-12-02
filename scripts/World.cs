@@ -48,6 +48,31 @@ public partial class World : Node3D
     public const string SavePointName="Starwell";
     public static readonly (Vector2 From,Vector2 To)[] Footpaths={(new(0,15),new(17.2f,15)),(new(21.4f,15),new(34,15)),(new(34,15),new(34,20))};
     public static bool OnFootpath(Vector2 p,float margin)=>Footpaths.Any(f=>Geometry2D.GetClosestPointToSegment(p,f.From,f.To).DistanceTo(p)<1.2f+margin);
+    // Every footpath with its half width: Hoshikawa's three, Cedar Pass's to the shelter and the overlook, Komorebi's door paths and
+    // its orchard's and packing yard's. PathGap() paints them as RoadGap() paints the road.
+    public static readonly (Vector2 From,Vector2 To,float Half)[] Paths=Footpaths.Select(f=>(f.From,f.To,1.2f)).Concat(new (Vector2,Vector2,float)[]{
+        (new(RoadX(-189),-189),new(-12,-187),1.2f),(new(-12,-187),new(-12,-188),1.2f),(new(RoadX(-226),-226),new(26,-226),1.2f),
+        (new(0,-239.8f),new(-7.3f,-239.8f),1.3f),(new(0,-246),new(7.7f,-246),1.3f),(new(-7.7f,-261.2f),new(10.4f,-261.2f),1.3f),(new(0,-254),new(22,-254),1.3f),
+        (new(0,-253),new(-12,-251.5f),1.2f),(new(-12,-251.5f),new(-38.5f,-251.5f),1.2f),(new(-32.5f,-242),new(-32.5f,-261),.8f),
+        (new(22,-254),new(24,-251),1.2f),(new(24,-251),new(34,-251),1.2f),(new(28,-241),new(28,-267),.8f)}).ToArray();
+    // A footpath's share of the terrain's UV2.y: terrain.gdshader's paint ends 2.65 m up it, so a path's ends at its half width.
+    public static float PathGap(float x,float z)
+    {
+        float gap=9;
+        foreach(var (a,b,half) in Paths)
+        {
+            var d=b-a;var p=new Vector2(x,z)-a;
+            gap=Math.Min(gap,(p-d*Math.Clamp(p.Dot(d)/d.LengthSquared(),0,1)).Length()-half+2.65f);
+        }
+        return gap;
+    }
+    // terrain.gdshader with its five ground textures. The paddies' aze are earth banks however steep, so theirs turns the slopes' rock off.
+    public static ShaderMaterial GroundMaterial(float rocks=1)
+    {
+        var m=new ShaderMaterial{Shader=GD.Load<Shader>("res://assets/shaders/terrain.gdshader")};
+        foreach(string map in new[]{"grass","meadow","earth","rock","gravel"})m.SetShaderParameter(map+"_map",GD.Load<Texture2D>($"res://assets/art/terrain/{map}.png"));
+        m.SetShaderParameter("rocks",rocks);return m;
+    }
     private static readonly float[] PadLevel=Hamlet.Select(h=>HamletGround(h.At.X,h.At.Y,BaseHeight(h.At.X,h.At.Y),false)).ToArray();
     // The four rice paddies, terraced: Height() levels each 6 cm under the lowest ground it covers, and RiceFields() raises the aze between them.
     public static readonly Rect2[] Paddies={new(24.4f,21.2f,6.2f,8.4f),new(31.4f,21.2f,6.2f,8.4f),new(24.4f,30.4f,6.2f,8.4f),new(31.4f,30.4f,6.2f,8.4f)};
@@ -93,11 +118,13 @@ public partial class World : Node3D
     public static string RegionAt(Vector3 p) => InStation(p.X, p.Z)||InsideStation(p.X, p.Z) ? StationName : InMaze(p.X, p.Z) ? MazeName : p.Z < -232 ? "Komorebi" : p.Z < RelayNorth ? "Cedar Pass" : p.Z < RelaySouth ? "Old Relay Road" : "Hoshikawa";
     public static readonly Color Jade = new("72e5cc"), Gold = new("eacb89"), Ink = new("152c33");
     private readonly RandomNumberGenerator rng = new() { Seed = 2189 };
-    private Material stone = null!, roof = null!, wood = null!;
+    private Material stone = null!, roof = null!, wood = null!, boulder = null!;
     public override void _Ready()
     {
         stone = Atlas(new(0, 1), new(2, 2)); roof = Atlas(new(1, 1), new(5, 3));
         wood = Mat(new("594735"));
+        // Loose stones are the cliffs' rock, not the walls' masonry.
+        boulder = new StandardMaterial3D { AlbedoTexture = GD.Load<Texture2D>("res://assets/art/terrain/rock.png"), Uv1Scale = new(2, 1, 1), Roughness = .92f };
         Environment(); Terrain(); Village(); Countryside(); RelayRoad(); Maze(); NorthernValley(); Komorebi(); StationOutside(); Merge(this);
     }
     // The static cache would otherwise hold its materials past the engine's leak check at quit.
@@ -320,8 +347,7 @@ public partial class World : Node3D
     }
     private void Terrain()
     {
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/terrain.gdshader") };
-        material.SetShaderParameter("atlas",GD.Load<Texture2D>("res://assets/art/material-atlas.png"));
+        var material = GroundMaterial();
         // The 1 m terrain over the play area and its margin, with its collider, in 64 m chunks that culling can drop; then the 4 m mountains and
         // seabed round it to Far, stitched to its edge.
         // Height() is a pure function, so the chunks' vertices are worked out on every core and only their meshes made here.
@@ -370,7 +396,7 @@ public partial class World : Node3D
             if(at.TryGetValue(p,out int k))return k;
             float x=p.X,z=p.Y,e=step==1||Rim(p)?.1f:1;var normal=new Vector3(Height(x-e,z)-Height(x+e,z),2*e,Height(x,z-e)-Height(x,z+e)).Normalized();
             at[p]=k=v.Count;v.Add(new(x,Height(x,z),z));n.Add(normal);uv.Add(new(x*.15f,z*.15f));
-            shore.Add(new(Shore(x,z),InPlay(x,z)||x>HalfWidth?RoadGap(x,z):9));return k;
+            shore.Add(new(Shore(x,z),InPlay(x,z)?Math.Min(RoadGap(x,z),PathGap(x,z)):x>HalfWidth?RoadGap(x,z):9));return k;
         }
         // Wound clockwise seen from above, the terrain's front.
         void T(Vector2I a,Vector2I b,Vector2I d){if((b.X-a.X)*(d.Y-a.Y)-(b.Y-a.Y)*(d.X-a.X)<0)(b,d)=(d,b);index.AddRange(new[]{V(a),V(b),V(d)});}
@@ -420,7 +446,6 @@ public partial class World : Node3D
         RiceFields();
         Fence(new(-24,0,0),new(-24,0,42));
         Fence(new(23,0,1),new(23,0,13));Fence(new(23,0,17),new(23,0,42));
-        foreach(var (from,to) in Footpaths)Footpath(from,to,1.2f);
         Brook();WaterWheel();Reeds();RiverStones();Landings();Terrace();Shrine();Dressing();
         Label(this,"OLD RELAY ROAD  ↑",new(4,2.6f,-.3f),Gold,27);
     }
@@ -520,7 +545,7 @@ public partial class World : Node3D
             // Skipped only after its draws, so the rest of the seeded scatter keeps its place. The window opens at Height()'s z>-9
             // hamlet split because the channel cuts on through the river bank; the one boulder it removes sits there, at z -4.2.
             if(z>-9&&Math.Abs(x-BrookX(z))<2.3f+s||z<RelaySouth)continue;
-            Sphere(this,"Weathered boulder",new(x,Height(x,z)+s*.3f,z),new(s,s*.6f,s*.75f),stone).Rotation=tilt;
+            Sphere(this,"Weathered boulder",new(x,Height(x,z)+s*.3f,z),new(s,s*.6f,s*.75f),boulder).Rotation=tilt;
         }
         var meadow=new List<(Vector3 P,float H)>();
         bool Meadow(float x,float z)=>!(Math.Abs(x-Mathf.Sin(z*.068f)*2.4f)<3.6f||(z>0&&Math.Abs(x)<40)||Math.Abs(z+8)<4);
@@ -545,15 +570,12 @@ public partial class World : Node3D
         var shelter=Shelter("Cedar Pass Shelter",new(-12,-191));
         for(int i=0;i<3;i++)Barrel(shelter,"Rain barrel",new(3.55f,0,-1+i*1.1f),i*2,1.2f);
         Label(shelter,"CEDAR PASS SHELTER",new(0,3.3f,2.72f),Gold,26);
-        Footpath(new(RoadX(-189),-189),new(-12,-187),1.2f);
-        Footpath(new(-12,-187),new(-12,-188f),1.2f);
         // The plaque is the signpost model at two thirds size.
         var lookout=Overlook("Valley Overlook",new(29,-226));
         Model(lookout,"Vista plaque","signpost",new(-2,0,-2),90,new(1.3f,1.3f,1.3f)).Scale=Vector3.One*.67f;
         foreach(float x in new[]{-2.96f,-1.04f})Solid(lookout.Position+new Vector3(x,.6f,-2),Vector3.Zero,new(.15f,1.2f,.15f));
         var plaque=Label(lookout,"CEDAR RIVER\nTHE OFFLINE VALLEY",new(-2,1.25f,-1.93f),Gold,24);
         plaque.Billboard=BaseMaterial3D.BillboardModeEnum.Disabled;plaque.PixelSize=.0028f;
-        Footpath(new(RoadX(-226),-226),new(26,-226),1.2f);
         foreach(int z in new[]{-179,-192,-201,-222,-232,-238})
         {float x=RoadX(z)+4.3f;Lamp(new(x,Height(x,z),z));}
         Signpost(new(RoadX(-180)+4,-180),"N · KOMOREBI\nS · HOSHIKAWA");
@@ -589,9 +611,6 @@ public partial class World : Node3D
     private static bool NorthClear(float x,float z)
         => Math.Abs(x-RoadX(z))<8 || (z<-234&&Math.Abs(x)<43) || Math.Abs(z-CedarZ)<7
             || (Math.Abs(z+190)<6&&x>-20&&x<17) || (Math.Abs(z+225)<5&&x>0&&x<34);
-
-    private void Footpath(Vector2 a,Vector2 b,float halfWidth)
-        => GroundStrip("Connecting footpath",a,b,halfWidth,Atlas(new(1,0),Vector2.One));
 
     private void GroundStrip(string name,Vector2 a,Vector2 b,float halfWidth,Material material,float lift=.045f)
     {
@@ -631,9 +650,6 @@ public partial class World : Node3D
         Resident("Naomi","LODGE KEEPER",new(-5.6f,0,-237.8f),0,Face(-5.6f,-237.8f));
         Resident("Emiko","MOUNTAIN MEDIC",new(6,0,-245),2,Face(6,-245));
         Resident("Toma","ORCHARD KEEPER",new(16.2f,0,-256.7f),3,0);
-        // Door paths: the lodge's and the clinic's from the road, and one across it from the weavers' door to the store's.
-        Footpath(new(0,-239.8f),new(-7.3f,-239.8f),1.3f);Footpath(new(0,-246),new(7.7f,-246),1.3f);
-        Footpath(new(-7.7f,-261.2f),new(10.4f,-261.2f),1.3f);Footpath(new(0,-254),new(22,-254),1.3f);
         Well("Komorebi well",SavePoints[1].At);NoticeBoard("Komorebi notice board",new(5.6f,-251.6f),180);
         Bench(new(-6.2f,-256.5f),90);Bench(new(5.8f,-257.5f),-90);
         StoneLantern(this,new(-3.9f,Height(-3.9f,-270.5f),-270.5f));StoneLantern(this,new(3.9f,Height(3.9f,-270.5f),-270.5f));
@@ -681,10 +697,6 @@ public partial class World : Node3D
             Box(store,"Hoshigaki cord",new(x,(1.9f+eave)/2,front),new(.015f,eave-1.9f,.015f),cord);
             for(int i=0;i<6;i++)Sphere(store,"Hoshigaki",new(x,2+i*.17f,front),new(.07f,.08f,.07f),dried);
         }
-        Footpath(new(0,-253),new(-12,-251.5f),1.2f);Footpath(new(-12,-251.5f),new(-38.5f,-251.5f),1.2f);
-        Footpath(new(-32.5f,-242),new(-32.5f,-261),.8f);
-        Footpath(new(22,-254),new(24,-251),1.2f);Footpath(new(24,-251),new(34,-251),1.2f);
-        Footpath(new(28,-241),new(28,-267),.8f);
         for(int field=0;field<2;field++)foreach(float z in new[]{-246f,-257f})
         {
             float x=-29-field*7;
