@@ -40,6 +40,15 @@ public class TerrainTest
         var bare=Span(55,hall+6,1).Where(z=>Enumerable.Range(-64,129).All(x=>World.RoadGap(x,z)>1)).ToArray();
         AssertThat(bare).OverrideFailureMessage($"no road paint at z {string.Join(", ",bare)}").IsEmpty();
     }
+    // The footpaths are painted the same way: earth along each one's middle and out to its half width, turf beyond.
+    [TestCase]
+    public void FootpathsArePaintedToTheirWidth()
+    {
+        foreach(var (a,b,half) in World.Paths){var mid=(a+b)/2;AssertThat(World.PathGap(mid.X,mid.Y)).OverrideFailureMessage($"no paint on the path at {mid}").IsLessEqual(2.651f-half);}
+        // Hoshikawa's first runs along z 15, 1.2 m to either side.
+        AssertThat(World.PathGap(8,16.1f)).IsLess(2.65f);
+        AssertThat(World.PathGap(8,16.3f)).IsGreater(2.65f);
+    }
     [TestCase]
     public void RoadPaintIncludesEveryPaintedTrailReach()
     {

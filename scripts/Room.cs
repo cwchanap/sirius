@@ -86,7 +86,7 @@ public partial class World
             st.SetNormal(Vector3.Up);st.SetUV2(new(9,2+1.3f*Math.Min(1,Math.Min(eaves/.8f,path/.3f))));st.AddVertex(new(x,lawn,z));
         }
         for(float z=-6;z<5.5f;z+=.5f)for(float x=-11.5f;x<11.5f;x+=.5f){G(x+.5f,z);G(x+.5f,z+.5f);G(x,z);G(x,z);G(x+.5f,z+.5f);G(x,z+.5f);}
-        var earth=new ShaderMaterial{Shader=GD.Load<Shader>("res://assets/shaders/terrain.gdshader")};earth.SetShaderParameter("atlas",GD.Load<Texture2D>("res://assets/art/material-atlas.png"));
+        var earth=GroundMaterial();
         Mesh(room,"Garden",st.Commit(),Vector3.Zero,earth);
         var leaves=new RandomNumberGenerator {Seed=4409};
         void Plant(float x,float z,float scale,string species="shrub"){var t=Tree(new(x,lawn,z),scale*leaves.RandfRange(.85f,1.15f),species,leaves);RemoveChild(t);t.Name=$"{species} {room.GetChildCount()}";room.AddChild(t);}

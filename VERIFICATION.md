@@ -1,5 +1,17 @@
 # MVP verification
 
+## The ground's textures — 2026-12-01
+
+The owner found Hoshikawa's ground unpromising. Reviewed from the follow camera on the Mac (Metal, `tools/review_terrain.gd`, new): the grass was a painting of clover and blades laid 6 m wide, so each leaf stood 30 cm across, and tinted to a lime that outshone everything on it; every slope steep enough for rock wore the walls' cut masonry; the road was orange with pebbles the size of fists and an airbrushed edge; the footpaths were hard-edged strips laid over the grass; and far ground faded to one flat colour, because the atlas could not be sampled past mip 3. The ground now has five textures of its own (`assets/art/terrain/`, Codex), which `terrain.gdshader` lays over Hoshikawa, the Old Relay Road, Tunnel Mountain and the rest alike; the footpaths are painted on the terrain from `World.Paths`; loose boulders and river stones wear the rock.
+
+- **Captures (Mac, Metal):** `review_terrain.gd` before and after at twelve places round Hoshikawa and Komorebi (the square, the street, a footpath, the lawn, the paddies, the riverbank, the west meadow, a hillside under a cliff, the relay road's junction, Komorebi's square, straight down and the valley from above), and after only in Tunnel Mountain's Court and on the station's forecourt. Compared side by side in `artifacts/terrain/compare-*.jpg`. The relay road's five further views in the script were added afterwards and have not been captured.
+- **Unit tests:** 111 pass on the Mac, the new `TerrainTest.FootpathsArePaintedToTheirWidth` among them.
+- **Self-test:** 1,049 checks pass headless on the Mac in English with no engine errors. The Japanese run was stopped part-way, with no failure up to there, when the owner asked for the work to move off her machine, and Traditional Chinese was not started: both are left to CI on the pull request.
+- **Video memory:** the five textures import VRAM compressed (BPTC, high quality) with mipmaps, 2.1 MB each by their `.ctex` size, 10.5 MB together.
+- **Not done:** the self-test under Metal, the e2e suite, and a `render_cost.gd` comparison. The shader now takes eight texture samples on open ground where it took two (fourteen on rock, where it took five), and the footpaths' fifteen strip meshes are gone; neither's cost has been measured.
+
+||||||| 5679da4
+
 ## Hoshikawa Station, inside part 2: leg 2 and the platform route — 2026-11-30
 
 Linear HPA-1254: 2F's east half (the grand stair, the Lobby and its Starwell, the dormitory and canteen corridor, the south balcony, the catwalk and its departure board, the north corridor and the footbridge), platform 1 under the train shed with the old local train on track 1, S6 (the platform 1 shutter) and the staff crossing to platform 2 and its Starwell, and the platform route: off platform 2's west end onto the track bed, past the trolley and S5, up platform 1's west ramp, round the west wing and the hotel into the department store, whose three shelves tip across its aisles, to S7, and the east branch through the derailed car's one-way drop back to the footbridge stair. It ends at the underpass stair's bars (TO BE CONTINUED), where the objective points. Built in the cloud container (Godot 4.6.2 mono, headless and software Vulkan) on main after HPA-1253; still placeholder boxes, as leg 1.
