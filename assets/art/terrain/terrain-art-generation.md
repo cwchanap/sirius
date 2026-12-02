@@ -87,3 +87,26 @@ Subject: a 3 metre by 3 metre patch of trampled ground at the edge of an old vil
 ```
 Subject: a 3 metre by 3 metre patch of scree at the foot of a weathered mountain cliff. Angular chips and small broken fragments of grey-brown andesite from 2 to 12 centimetres, lying loosely and closely over dry dark soil with grit between them, a little dull moss and a few dry grass blades in the gaps, evenly sized and evenly spread over the whole square. Cool grey-brown stone with warm ochre staining on earthy brown soil, matte. Angular broken rock only: no rounded river pebbles, no large boulders, no bricks, no cut blocks, no leaves, no flowers.
 ```
+
+## Litter and sand (2026-12-02)
+
+The owner found the landscape better but still primitive, and asked to see a few landscapes enriched. Two more textures give two places a ground of their own: the floor under the trees, which was lawn right up to every trunk, and the beach, where turf ran into the sea. Made the same way as the verge and the scree (OpenAI Images API from the cloud session, model `gpt-image-2.6-sunburst`, 1024x1024, `quality` high, `background` opaque, png, `n` 1), two takes each from the same prompt, the pick byte-identical to the API's output.
+
+| File | Size | Raw sha256 | Take | Edits |
+|---|---|---|---|---|
+| `litter.png` | 1024×1024 | `0302c6c5938de0d6b135bccb84f8b1d111d78892660a8e40a8785d442aa58c4d` | 1 of 2 | none |
+| `sand.png` | 1024×1024 | `1e73e90fc327d68df7eaf6cce3e0376432d72220e62084308ba765f894970e3d` | 1 of 2 | none |
+
+Review of the takes, each looked at whole and tiled 2×2: all four tile without a seam. The litter kept has more moss and sprouts among its needles than the other take (sha256 `5cd0024291062eedae4c271b7a30f04cb7be7fa446229594b0c403a6bc013448`); the two sands were all but alike (the other: `dbf19422c86ac28c56951f58f1c5a449f31a7852d9e57b88afb1b3000eb58a01`). The litter is rust red in sunlight, so the shader trades its mean for a duller brown and deepens its brushwork less than the other textures'. Linear means: litter (.178, .064, .021), sand (.519, .414, .335).
+
+### litter.png
+
+```
+Subject: a 3 metre by 3 metre patch of forest floor under old Japanese cedars. Dry rust-brown cedar needles and small twigs lying thickly over dark humus, a few small fallen leaves, scattered patches of dull green moss and tiny green sprouts, evenly spread over the whole square. Warm dark browns and rust with muted moss green, matte. Every needle and twig is tiny at this scale: no large leaves, no ferns, no stones bigger than a fingertip, no logs, no branches, no mushrooms, no flowers, no bare soil area.
+```
+
+### sand.png
+
+```
+Subject: a 3 metre by 3 metre patch of a quiet sea beach above the tide line. Fine pale grey-tan sand with soft wind ripples, scattered tiny shell fragments, a few small dark pebbles no bigger than a fingertip and thin lines of dry seaweed specks, evenly spread over the whole square. Muted warm grey-beige, never yellow or orange, matte and dry. No footprints, no large shells, no stones, no driftwood, no plants, no water, no foam.
+```
