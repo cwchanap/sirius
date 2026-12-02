@@ -66,11 +66,11 @@ public partial class World : Node3D
         }
         return gap;
     }
-    // terrain.gdshader with its five ground textures. The paddies' aze are earth banks however steep, so theirs turns the slopes' rock off.
+    // terrain.gdshader with its nine ground textures. The paddies' aze are earth banks however steep, so theirs turns the slopes' rock off.
     public static ShaderMaterial GroundMaterial(float rocks=1)
     {
         var m=new ShaderMaterial{Shader=GD.Load<Shader>("res://assets/shaders/terrain.gdshader")};
-        foreach(string map in new[]{"grass","meadow","earth","rock","gravel","verge","scree"})m.SetShaderParameter(map+"_map",GD.Load<Texture2D>($"res://assets/art/terrain/{map}.png"));
+        foreach(string map in new[]{"grass","meadow","earth","rock","gravel","verge","scree","litter","sand"})m.SetShaderParameter(map+"_map",GD.Load<Texture2D>($"res://assets/art/terrain/{map}.png"));
         m.SetShaderParameter("rocks",rocks);return m;
     }
     private static readonly float[] PadLevel=Hamlet.Select(h=>HamletGround(h.At.X,h.At.Y,BaseHeight(h.At.X,h.At.Y),false)).ToArray();
@@ -125,7 +125,7 @@ public partial class World : Node3D
         wood = Mat(new("594735"));
         // Loose stones are the cliffs' rock, not the walls' masonry.
         boulder = new StandardMaterial3D { AlbedoTexture = GD.Load<Texture2D>("res://assets/art/terrain/rock.png"), Uv1Scale = new(2, 1, 1), Roughness = .92f };
-        Environment(); Terrain(); Village(); Countryside(); RelayRoad(); Maze(); NorthernValley(); Komorebi(); StationOutside(); Merge(this);
+        Environment(); Terrain(); Village(); Countryside(); RelayRoad(); Maze(); NorthernValley(); Komorebi(); StationOutside(); Cover(); Flora(); Merge(this);
     }
     // The static cache would otherwise hold its materials past the engine's leak check at quit.
     public override void _ExitTree() => looks.Clear();
@@ -347,7 +347,7 @@ public partial class World : Node3D
     }
     private void Terrain()
     {
-        var material = GroundMaterial();
+        var material = groundMaterial = GroundMaterial();
         // The 1 m terrain over the play area and its margin, with its collider, in 64 m chunks that culling can drop; then the 4 m mountains and
         // seabed round it to Far, stitched to its edge.
         // Height() is a pure function, so the chunks' vertices are worked out on every core and only their meshes made here.
@@ -356,7 +356,10 @@ public partial class World : Node3D
         var fine=FineAreas.SelectMany(Chunks).ToArray();
         foreach(var (area,data) in fine.Zip(fine.AsParallel().AsOrdered().Select(a=>Ground(a,1))))
         {
-            var mesh=GroundMesh(data!.Value);
+            var d=data!.Value;var mesh=GroundMesh(d);
+            // Near-level ground a cell from a cliff, clear of the water and the roads: its foot where ground stands over it, else its brow. Flora() plants them.
+            for(int i=0;i<d.V.Length;i++)if(d.UV[i].X<.35f&&d.UV[i].Y>.5f&&d.Shore[i].X>=.34f&&d.Shore[i].Y>2.1f&&Wild(d.V[i].X,d.V[i].Z))
+                {if(d.Under[i].R>.5f)feet.Add(d.V[i]);else if(d.Under[i].R<.2f)brows.Add(d.V[i]);}
             Mesh(this,$"Rolling terrain {area.Position.X} {area.Position.Y}",mesh,Vector3.Zero,material);
             ground.AddChild(new CollisionShape3D { Shape = mesh.CreateTrimeshShape() });
         }
@@ -409,8 +412,10 @@ public partial class World : Node3D
             // face over its first two cells, and lays the rock, its scree and the rough turf beside it by that.
             int s=step==1||Rim(p)?1:step;float cliff=Cliff(p,s),near=cliff;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)near=Math.Max(near,Cliff(p+new Vector2I(i,j)*s,s));
             // Its colour's red is whether ground within two cells stands well over it: a cliff's foot, where scree lies, and not its brow.
+            // Its green is 0 on the beach, the ground by the sea (and within 6 m of its edge of the play area) under 1.2 m over the water, running
+            // out by 2 m, and 1 elsewhere, as a mesh without colours reads.
             float rise=0;for(int i=-2;i<3;i++)for(int j=-2;j<3;j++)rise=Math.Max(rise,H(p+new Vector2I(i,j)*s)-H(p));
-            at[p]=k=v.Count;v.Add(new(x,H(p),z));n.Add(normal);uv.Add(new(cliff,near));under.Add(new(Math.Clamp(rise/(1.2f*s),0,1),0,0));
+            at[p]=k=v.Count;v.Add(new(x,H(p),z));n.Add(normal);uv.Add(new(cliff,near));under.Add(new(Math.Clamp(rise/(1.2f*s),0,1),1-Math.Max(Sea(x,z),Math.Max(Sea(x-6,z),Sea(x,z+6)))*(1-Mathf.SmoothStep(1.2f,2,H(p)-WaterLevel)),0));
             shore.Add(new(Shore(x,z),InPlay(x,z)?Math.Min(RoadGap(x,z),PathGap(x,z)):x>HalfWidth?RoadGap(x,z):9));return k;
         }
         // Wound clockwise seen from above, the terrain's front.
@@ -620,7 +625,7 @@ public partial class World : Node3D
         {
             float z=rng.RandfRange(-235,-180),x=RoadX(z)+(i%2==0?1:-1)*rng.RandfRange(4,6.5f);
             if(Math.Abs(z-CedarZ)<10)continue;
-            Sphere(this,"Pass wildflowers",new(x,Height(x,z)+.16f,z),new(.13f,.13f,.13f),Mat(new(i%3==0?"dab298":"dcd6a3")));
+            flowers.Add((new(x,z),i%3==0?3:0));
         }
     }
     private static bool NorthClear(float x,float z)
@@ -773,8 +778,9 @@ public partial class World : Node3D
             V(m-side*.6f,mid,.3f);V(m+side*.6f,mid,.3f);V(t,tip,1);
         }
     }
-    private static readonly Dictionary<string,(int Variants,float Radius,float Height)> TreeTrunks=new()
-        {["keyaki"]=(3,.32f,3.2f),["sugi"]=(3,.34f,3.5f),["sakura"]=(2,.28f,2.2f),["bamboo"]=(1,.75f,3),["shrub"]=(2,.45f,1),["kaki"]=(2,.26f,1.6f)};
+    // Each species' trunk collider, its crown's radius and how thickly it litters the ground under it (Cover()).
+    private static readonly Dictionary<string,(int Variants,float Radius,float Height,float Crown,float Litter)> TreeTrunks=new()
+        {["keyaki"]=(3,.32f,3.2f,3.6f,.8f),["sugi"]=(3,.34f,3.5f,2.4f,1),["sakura"]=(2,.28f,2.2f,4.2f,.4f),["bamboo"]=(1,.75f,3,3.6f,.9f),["shrub"]=(2,.45f,1,0,0),["kaki"]=(2,.26f,1.6f,2.8f,.4f)};
     private readonly Dictionary<string,PackedScene> treeScenes=new();
     private readonly Dictionary<string,Material> treeMaterials=new();
     // Exactly three draws from `r` (variant, tint, yaw) keep the seeded scatter streams stable whatever species is chosen.
@@ -782,7 +788,7 @@ public partial class World : Node3D
     {
         r??=rng;float a=r.Randf(),b=r.Randf(),c=r.Randf();
         species=species switch{"countryside"=>a<.7f?"keyaki":"sugi","valley"=>a<.75f?"sugi":"keyaki",_=>species};
-        var spec=TreeTrunks[species];string file=$"{species}_{(char)('a'+(int)(a*997)%spec.Variants)}";
+        var spec=TreeTrunks[species];if(spec.Litter>0)crowns.Add((new(p.X,p.Z),spec.Crown*scale,spec.Litter));string file=$"{species}_{(char)('a'+(int)(a*997)%spec.Variants)}";
         if(!treeScenes.TryGetValue(file,out var scene))treeScenes[file]=scene=GD.Load<PackedScene>($"res://assets/models/props/{file}.glb");
         var t=scene.Instantiate<Node3D>();t.Name=$"{species} {GetChildCount()}";t.Position=p;t.Scale=Vector3.One*scale;t.Rotation=new(0,c*Mathf.Tau,0);AddChild(t);
         var tint=new Color(.9f+b*.2f,.92f+b*.14f,.88f+b*.1f);

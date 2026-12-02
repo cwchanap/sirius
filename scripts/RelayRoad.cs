@@ -216,7 +216,7 @@ public partial class World
         {
             int k=r.RandiRange(0,valley.Points.Length-2);var a=valley.Points[k];var b=valley.Points[k+1];float t=r.Randf(),side=r.RandfRange(1.4f,3.2f)*(i%2*2-1);
             var p=a.Lerp(b,t);var across=new Vector2(a.Z-b.Z,b.X-a.X).Normalized()*side;float x=p.X+across.X,z=p.Z+across.Y;
-            if(p.Z<-38)Sphere(this,"Valley wildflower",new(x,Height(x,z)+.16f,z),new(.11f,.11f,.11f),Mat(i%3==0?new("b8acd0"):new("e8d89b")));
+            if(p.Z<-38)flowers.Add((new(x,z),i%3==0?2:1));
         }
         // Lanterns up the switchback and along the high road, every 15 m on the right going north.
         foreach(var name in new[]{"Switchback","High road"})

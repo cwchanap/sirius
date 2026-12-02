@@ -36,7 +36,7 @@ func review():
 		["paddies",Vector2(22.5,42),Vector2(.5,-1),6.5,2.8,6.0],
 		["riverbank",Vector2(40,1),Vector2(-1,-.5),6.5,2.6,5.0],
 		["meadow",Vector2(-44,30),Vector2(.3,-1),7.5,2.6,8.0],
-		["hillside",Vector2(-50,-30),Vector2(-1,-.3),7.5,2.8,6.0],
+		["hillside",Vector2(-54,-34),Vector2(-1,-.3),7.5,2.8,6.0],
 		["road-north",Vector2(-2.2,-22),Vector2(0,-1),7.5,2.6,10.0],
 		["footpath",Vector2(8,15),Vector2(1,0),6.0,2.4,5.0],
 		["komorebi",Vector2(1,-243),Vector2(.25,-1),6.0,2.2,6.0],
