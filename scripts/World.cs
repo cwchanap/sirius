@@ -70,7 +70,7 @@ public partial class World : Node3D
     public static ShaderMaterial GroundMaterial(float rocks=1)
     {
         var m=new ShaderMaterial{Shader=GD.Load<Shader>("res://assets/shaders/terrain.gdshader")};
-        foreach(string map in new[]{"grass","meadow","earth","rock","gravel"})m.SetShaderParameter(map+"_map",GD.Load<Texture2D>($"res://assets/art/terrain/{map}.png"));
+        foreach(string map in new[]{"grass","meadow","earth","rock","gravel","verge","scree"})m.SetShaderParameter(map+"_map",GD.Load<Texture2D>($"res://assets/art/terrain/{map}.png"));
         m.SetShaderParameter("rocks",rocks);return m;
     }
     private static readonly float[] PadLevel=Hamlet.Select(h=>HamletGround(h.At.X,h.At.Y,BaseHeight(h.At.X,h.At.Y),false)).ToArray();
@@ -387,15 +387,30 @@ public partial class World : Node3D
     // varies across each triangle as the ground does, so the wet band painted from it follows the ground's own contour; UV2.y is RoadGap()
     // in the play area and over Tunnel Mountain east of it, 9 elsewhere, so the road's paint stays off the other mountains and the beach. With `skipFine`,
     // the 4 m grid leaves out the 1 m ground and fans each cell along its edge to that ground's own vertices, so the two meet without a crack.
-    private static (Vector3[] V,Vector3[] N,Vector2[] UV,Vector2[] Shore,int[] Index)? Ground(Rect2I area,int step,bool skipFine=false)
+    private static (Vector3[] V,Vector3[] N,Vector2[] UV,Vector2[] Shore,Color[] Under,int[] Index)? Ground(Rect2I area,int step,bool skipFine=false)
     {
-        var at=new Dictionary<Vector2I,int>();var v=new List<Vector3>();var n=new List<Vector3>();var uv=new List<Vector2>();var shore=new List<Vector2>();var index=new List<int>();
+        var at=new Dictionary<Vector2I,int>();var v=new List<Vector3>();var n=new List<Vector3>();var uv=new List<Vector2>();var shore=new List<Vector2>();var under=new List<Color>();var index=new List<int>();
         bool Rim(Vector2I p)=>FineAreas.Any(f=>p.X>=f.Position.X&&p.X<=f.End.X&&p.Y>=f.Position.Y&&p.Y<=f.End.Y);
+        var heights=new Dictionary<Vector2I,float>();var cliffs=new Dictionary<(Vector2I,int),float>();
+        float H(Vector2I q)=>heights.TryGetValue(q,out float y)?y:heights[q]=Height(q.X,q.Y);
+        // How much of a cliff the ground at a vertex is: its steepest rise or fall to a neighbour, from 45° (0) to 58° (1). A vertex's
+        // normal cannot say: it is the ground's own slope at that point, and a cliff's top and bottom vertices lie on level ground.
+        float Cliff(Vector2I q,int s)
+        {
+            if(cliffs.TryGetValue((q,s),out float c))return c;
+            float g=0;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)if(i!=0||j!=0)g=Math.Max(g,Math.Abs(H(q+new Vector2I(i,j)*s)-H(q))/(s*MathF.Sqrt(i*i+j*j)));
+            return cliffs[(q,s)]=Math.Clamp((g-1)/.6f,0,1);
+        }
         int V(Vector2I p)
         {
             if(at.TryGetValue(p,out int k))return k;
             float x=p.X,z=p.Y,e=step==1||Rim(p)?.1f:1;var normal=new Vector3(Height(x-e,z)-Height(x+e,z),2*e,Height(x,z-e)-Height(x,z+e)).Normalized();
-            at[p]=k=v.Count;v.Add(new(x,Height(x,z),z));n.Add(normal);uv.Add(new(x*.15f,z*.15f));
+            // UV is the cliff here and the most of one among the neighbours: terrain.gdshader reads the two as the distance from a cliff's
+            // face over its first two cells, and lays the rock, its scree and the rough turf beside it by that.
+            int s=step==1||Rim(p)?1:step;float cliff=Cliff(p,s),near=cliff;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)near=Math.Max(near,Cliff(p+new Vector2I(i,j)*s,s));
+            // Its colour's red is whether ground within two cells stands well over it: a cliff's foot, where scree lies, and not its brow.
+            float rise=0;for(int i=-2;i<3;i++)for(int j=-2;j<3;j++)rise=Math.Max(rise,H(p+new Vector2I(i,j)*s)-H(p));
+            at[p]=k=v.Count;v.Add(new(x,H(p),z));n.Add(normal);uv.Add(new(cliff,near));under.Add(new(Math.Clamp(rise/(1.2f*s),0,1),0,0));
             shore.Add(new(Shore(x,z),InPlay(x,z)?Math.Min(RoadGap(x,z),PathGap(x,z)):x>HalfWidth?RoadGap(x,z):9));return k;
         }
         // Wound clockwise seen from above, the terrain's front.
@@ -419,13 +434,13 @@ public partial class World : Node3D
             }
             else{T(p,p+r,p+d);T(p+r,p+r+d,p+d);}
         }
-        return index.Count==0?null:(v.ToArray(),n.ToArray(),uv.ToArray(),shore.ToArray(),index.ToArray());
+        return index.Count==0?null:(v.ToArray(),n.ToArray(),uv.ToArray(),shore.ToArray(),under.ToArray(),index.ToArray());
     }
-    private static ArrayMesh GroundMesh((Vector3[] V,Vector3[] N,Vector2[] UV,Vector2[] Shore,int[] Index) data)
+    private static ArrayMesh GroundMesh((Vector3[] V,Vector3[] N,Vector2[] UV,Vector2[] Shore,Color[] Under,int[] Index) data)
     {
         var arrays=new Godot.Collections.Array();arrays.Resize((int)Godot.Mesh.ArrayType.Max);
         arrays[(int)Godot.Mesh.ArrayType.Vertex]=data.V;arrays[(int)Godot.Mesh.ArrayType.Normal]=data.N;
-        arrays[(int)Godot.Mesh.ArrayType.TexUV]=data.UV;arrays[(int)Godot.Mesh.ArrayType.TexUV2]=data.Shore;arrays[(int)Godot.Mesh.ArrayType.Index]=data.Index;
+        arrays[(int)Godot.Mesh.ArrayType.TexUV]=data.UV;arrays[(int)Godot.Mesh.ArrayType.TexUV2]=data.Shore;arrays[(int)Godot.Mesh.ArrayType.Color]=data.Under;arrays[(int)Godot.Mesh.ArrayType.Index]=data.Index;
         var mesh=new ArrayMesh();mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles,arrays);return mesh;
     }
     private void Village()
