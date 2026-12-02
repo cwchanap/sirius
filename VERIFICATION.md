@@ -5,12 +5,10 @@
 The owner found Hoshikawa's ground unpromising. Reviewed from the follow camera on the Mac (Metal, `tools/review_terrain.gd`, new): the grass was a painting of clover and blades laid 6 m wide, so each leaf stood 30 cm across, and tinted to a lime that outshone everything on it; every slope steep enough for rock wore the walls' cut masonry; the road was orange with pebbles the size of fists and an airbrushed edge; the footpaths were hard-edged strips laid over the grass; and far ground faded to one flat colour, because the atlas could not be sampled past mip 3. The ground now has five textures of its own (`assets/art/terrain/`, Codex), which `terrain.gdshader` lays over Hoshikawa, the Old Relay Road, Tunnel Mountain and the rest alike; the footpaths are painted on the terrain from `World.Paths`; loose boulders and river stones wear the rock.
 
 - **Captures (Mac, Metal):** `review_terrain.gd` before and after at twelve places round Hoshikawa and Komorebi (the square, the street, a footpath, the lawn, the paddies, the riverbank, the west meadow, a hillside under a cliff, the relay road's junction, Komorebi's square, straight down and the valley from above), and after only in Tunnel Mountain's Court and on the station's forecourt. Compared side by side in `artifacts/terrain/compare-*.jpg`. The relay road's five further views in the script were added afterwards and have not been captured.
-- **Unit tests:** 111 pass on the Mac, the new `TerrainTest.FootpathsArePaintedToTheirWidth` among them.
+- **Unit tests:** 117 pass on the Mac after merging main, the new `TerrainTest.FootpathsArePaintedToTheirWidth` among them.
 - **Self-test:** 1,049 checks pass headless on the Mac in English with no engine errors. The Japanese run was stopped part-way, with no failure up to there, when the owner asked for the work to move off her machine, and Traditional Chinese was not started: both are left to CI on the pull request.
 - **Video memory:** the five textures import VRAM compressed (BPTC, high quality) with mipmaps, 2.1 MB each by their `.ctex` size, 10.5 MB together.
 - **Not done:** the self-test under Metal, the e2e suite, and a `render_cost.gd` comparison. The shader now takes eight texture samples on open ground where it took two (fourteen on rock, where it took five), and the footpaths' fifteen strip meshes are gone; neither's cost has been measured.
-
-||||||| 5679da4
 
 ## Hoshikawa Station, inside part 2: leg 2 and the platform route — 2026-11-30
 
@@ -971,7 +969,6 @@ From the first pass's summary image the user asked for more polish. This pass to
 - **Dodge:** the roll spends less time lying on her back. Game frame 10 now samples source frame 34 (sitting up) instead of 32.4, and frames 11-15 give the rise the time. A first version jumped from source frame 26 to 34 in one game frame, turning her hips 107° in 40 ms (review on PR #10); the even speed-up keeps the largest per-frame hip turn at 64°, against 55° for even sampling.
 - **Checks:** `check_mio_export.py` passes (65 bones, 12 clips, 47,980 triangles). After rebasing on main's environment revamp, **385 checks pass headless and in native Metal**, both `SELF_TEST_PASS`; `just e2e` passes 4 and `just unit` 16.
 - **Evidence:** `artifacts/mio-polish/mio-polish2-summary.jpg`, `ingame2.jpg`, `selftest2-*.log`, `build2.log`; scripts in `artifacts/mio-polish/second-pass/`.
-
 
 ## Environment revamp, phase 4d boat and washing steps — 2026-10-20
 
