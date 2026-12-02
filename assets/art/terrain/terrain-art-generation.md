@@ -20,9 +20,9 @@ D=$PWD/artifacts/terrain-art
 
 Each was checked tiled 2×2 at full size around the corner where four copies meet; none shows a seam as drawn (the step across each wrap is under twice the step between neighbouring columns inside the image). `terrain.gdshader` lays each one twice, the second six times larger and turned, so a faint seam would not line up with itself anyway.
 
-All five import VRAM compressed (`compress/mode=2`, `high_quality=true`, so BPTC on desktop) with mipmaps: 2.1 MB of video memory each, 10.5 MB together, where Lossless would take 8.4 MB each. `python3 tools/compress_textures.py assets/art/terrain/*.png` sets the mode; `high_quality` is set by hand in each `.import`.
+All seven (the two of 2026-12-02 below among them) import VRAM compressed (`compress/mode=2`, `high_quality=true`, so BPTC on desktop) with mipmaps: 2.1 MB of video memory for each 1254 px map and 1.4 MB for each 1024 px one, 13.3 MB together, where Lossless would take 8.4 MB and 5.6 MB each. `python3 tools/compress_textures.py assets/art/terrain/*.png` sets the mode; `high_quality` is set by hand in each `.import`.
 
-The shader does not use the paintings' own colours as they are: it divides each by its mean (the `GRASS`, `MEADOW`, `EARTH`, `ROCK` and `GRAVEL` constants, linear) and multiplies by a tone chosen in the game's light, deepening the brushwork about the mean. Regenerating a texture means measuring its linear mean again.
+The shader does not use the paintings' own colours as they are: it divides each by its mean (the `GRASS`, `MEADOW`, `EARTH`, `ROCK`, `GRAVEL`, `VERGE` and `SCREE` constants, linear) and multiplies by a tone chosen in the game's light, deepening the brushwork about the mean. Regenerating a texture means measuring its linear mean again.
 
 ## Prompts
 
@@ -61,4 +61,29 @@ Subject: a 4 metre by 4 metre face of a natural weathered mountain cliff, seen f
 
 ```
 Subject: a 2 metre by 2 metre patch of a mountain river gravel bar. Smooth water-rounded pebbles from 1 to 6 centimetres, closely packed and half bedded in coarse dark damp sand, mixed cool greys, slate blue-grey, tan and a few rust-brown stones, evenly sized and evenly spread. Matte and damp, no water, no shine, no large rocks, no plants, no leaves.
+```
+
+## Verge and scree (2026-12-02)
+
+The owner found the ground better but its edges still weak, and asked for new art where it would help. Two more textures cover the two edges that had none of their own: the trodden verge where lawn gives way to a road or footpath, and the scree at a cliff's foot. Both were generated in the cloud session with the OpenAI Images API (`POST https://api.openai.com/v1/images/generations`, model `gpt-image-2.6-sunburst`, `size` 1024x1024, `quality` high, `background` opaque, `output_format` png, `n` 1), two takes each from the same prompt, and the pick is byte-identical to the API's output.
+
+| File | Size | Raw sha256 | Take | Edits |
+|---|---|---|---|---|
+| `verge.png` | 1024×1024 | `5b64d8df0df644b1fbf58baee813e79cf1d0e53ecc85f92975bf8c70e7f948e4` | 1 of 2 | none |
+| `scree.png` | 1024×1024 | `5009cc72c6c89f6ec4fc66f6a2a9c363247b6297339e4c15667d709571731996` | 2 of 2 | none |
+
+Review of the takes, each looked at whole and tiled 2×2: all four tile without a seam. The verge kept has clearer tufts against its soil than the other take, which was flatter and browner (sha256 `9e445aaf13a196c9486dff6ee9bd6f955fde690c6606d4b28e42482af589e4b5`). The scree kept has larger, more readable chips than the other (`25cd95673c3b33a5f4492d6345d6eeb9d72a4ec1a01fa935e469d8059e2e67c7`). Both screes came out rust brown rather than the grey-brown asked for; the shader trades the painting's mean for a grey-brown tone, so the hue was not a reason to draw again. Linear means: verge (.253, .227, .084), scree (.21, .134, .083).
+
+The prompts start with the shared second line above (the first, which tells Codex to use its image tool, does not apply to the API):
+
+### verge.png
+
+```
+Subject: a 3 metre by 3 metre patch of trampled ground at the edge of an old village footpath, where lawn gives way to bare earth. Short worn grass thinned into many small low tufts and flattened blades over packed soil, about half grass and half bare soil, in small irregular patches evenly spread over the whole square, with fine grit and a few dry straw-coloured blades. Muted mid green and olive tufts on warm grey-brown soil, never orange. Every blade is tiny at this scale: no large leaves, no clover, no flowers, no stones bigger than a fingertip, no footprints, no ruts, no big bare area and no big grassy area.
+```
+
+### scree.png
+
+```
+Subject: a 3 metre by 3 metre patch of scree at the foot of a weathered mountain cliff. Angular chips and small broken fragments of grey-brown andesite from 2 to 12 centimetres, lying loosely and closely over dry dark soil with grit between them, a little dull moss and a few dry grass blades in the gaps, evenly sized and evenly spread over the whole square. Cool grey-brown stone with warm ochre staining on earthy brown soil, matte. Angular broken rock only: no rounded river pebbles, no large boulders, no bricks, no cut blocks, no leaves, no flowers.
 ```
