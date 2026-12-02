@@ -1,7 +1,8 @@
 extends SceneTree
 
-# The ground as the player sees it: the follow camera's height and field of view round Hoshikawa and Komorebi, along the Old Relay Road,
-# in Tunnel Mountain's Court and on the station's forecourt, then a look straight down and the valley from above.
+# The ground as the player sees it: the follow camera's height and field of view round Hoshikawa and Komorebi, on the coast and at the
+# river's mouth, along the Old Relay Road, in Cedar Pass, at nine places in Tunnel Mountain and on the station's forecourt, then a look
+# straight down and the valley from above.
 # Usage: $GODOT_MONO --path . --script res://tools/review_terrain.gd [-- --out=subdir] [--only=name,name]
 func _initialize():
 	call_deferred("review")
@@ -44,7 +45,19 @@ func review():
 		["relay-forest",Vector2(-9,-44),Vector2(-.3,-1),7.5,2.8,8.0],
 		["relay-quarry",Vector2(-24,-126),Vector2(-1,-.7),7.0,2.8,6.0],
 		["relay-plaza",Vector2(2,-152),Vector2(0,-1),7.5,3.0,9.0],
+		["beach",Vector2(-70,50),Vector2(-.7,.7),7.5,2.8,9.0],
+		["river-mouth",Vector2(-52,3),Vector2(-1,-.4),7.5,2.8,9.0],
+		["cedar-pass",Vector2(-2,-194),Vector2(0,-1),7.5,2.8,9.0],
+		["cedar-overlook",Vector2(20,-224),Vector2(1,-.25),7.0,2.8,7.0],
 		["court",Vector2(96,-153),Vector2(1,-.3),7.0,2.8,7.0],
+		["maze-wash",Vector2(75,-172),Vector2(0,1),7.0,2.8,8.0],
+		["maze-pass-road",Vector2(138,-153.3),Vector2(1,-.27),7.0,2.8,8.0],
+		["maze-gorge",Vector2(214,-99),Vector2(1,0),7.0,2.8,8.0],
+		["maze-sawmill",Vector2(222,-56),Vector2(1,0),7.0,2.8,8.0],
+		["maze-row",Vector2(218,-131),Vector2(1,0),7.0,2.8,8.0],
+		["maze-halt",Vector2(230,-169.5),Vector2(1,0),7.0,2.8,8.0],
+		["maze-rim-way",Vector2(304,-234),Vector2(.6,-.75),7.0,2.8,8.0],
+		["maze-signal-yard",Vector2(104,-176),Vector2(1,0),7.0,2.8,8.0],
 		["forecourt",Vector2(512,-74),Vector2(.3,-1),7.0,2.8,7.0],
 		["down",Vector2(-30,44),Vector2(0,-1),.01,16.0,0.0],
 		["valley",Vector2(0,31),Vector2(-.75,.84),42.0,26.0,0.0]]
