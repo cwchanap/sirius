@@ -56,13 +56,16 @@ void fragment() {
     float reach=2.0-UV.x-UV.y;
     float slope=1.0-n.y;
     float crag=1.0-smoothstep(.1,.45,reach+(fine-.5)*.45+(mid-.5)*.25);
-    float rocky=max(smoothstep(.22,.5,slope+(drift-.5)*.12),crag)*rocks;
+    // COLOR.a is 0 on a sea cape (World.Cape()): bare bedded rock from a gentle slope up and wherever the sea washes, shaded in facets
+    // like the crags, dark along the tide line, with windblown turf only on its ledges and top.
+    float cape=smoothstep(.01,.09,1.0-COLOR.a+(mid-.5)*.04);
+    float rocky=max(max(smoothstep(.22-.15*cape,.5-.3*cape,slope+(drift-.5)*.12),crag),cape*(1.0-smoothstep(1.2,3.2,world.y+(mid-.5)*1.6)))*rocks;
     // Scree, a painting of its own, lies along a cliff's foot (COLOR.r, World.Ground()) and a rim of bare soil along its brow, with
     // rough turf beyond either.
     float skirt=(1.0-smoothstep(.4,1.0,reach+(mid-.5)*.7+(fine-.5)*.3))*rocks,scree=skirt*smoothstep(.3,.7,COLOR.r);
     float rough=(1.0-smoothstep(.8,1.8,reach+(mid-.5)*.8))*rocks;
     // Drier, rougher turf lies in drifts, more of it on the slopes, and along the paths.
-    float dry=max(max(smoothstep(.5,.75,drift+slope*.6),verge*.5),rough*.75);
+    float dry=max(max(max(smoothstep(.5,.75,drift+slope*.6),verge*.5),rough*.75),cape*.6);
     // Bare soil shows through where the ground steepens, before the rock.
     // Under a tree's crown needles and leaf litter lie over the turf, and bare earth round its roots.
     float cover=textureLod(cover_map,(p-cover_rect.xy)/cover_rect.zw,0.0).r;
@@ -120,8 +123,9 @@ void fragment() {
             +lay(rock_map,world.zy*.17,wx.zy*.17,wy.zy*.17,far,ROCK,tone,2.4)*w.x;
         // Beds of lighter and darker stone run level through it, damp streaks down it, and moss grows where it leans back.
         stone*=mix(.7,1.18,smoothstep(.3,.7,noise(vec2(dot(p,vec2(.05,.035)),world.y*1.7+noise(p*.06)*4.0))))*mix(.82,1.0,smoothstep(.25,.6,noise(vec2(dot(p,vec2(.9,.7)),world.y*.1))));
-        stone=mix(stone,vec3(.05,.075,.028)*(.6+.8*fine),smoothstep(.5,.8,face.y*.7+noise(p*.31+5.0)*.5+fine*.15-.1)*.75);
-        ALBEDO=mix(ALBEDO,stone,rocky*.92);
+        stone=mix(stone,vec3(.05,.075,.028)*(.6+.8*fine),smoothstep(.5,.8,face.y*.7+noise(p*.31+5.0)*.5+fine*.15-.1)*.75*(1.0-cape*.8));
+        stone*=mix(1.0,1.22*mix(.6,1.0,smoothstep(-.2,.8,world.y+(mid-.5)*.4)),cape);
+        ALBEDO=mix(ALBEDO,stone,rocky*mix(.92,1.0,cape));
     }
     if(wet>0.0){
         vec3 gravel=mix(earth*vec3(.42,.4,.36),textureGrad(gravel_map,p*.55,dx*.55,dy*.55).rgb*vec3(.62,.62,.6),.3+.6*smoothstep(.45,.95,wet));
@@ -131,6 +135,10 @@ void fragment() {
     // Relief without normal maps on the rock, the scree and the road: the painted ground's own light and dark read as height, and its
     // screen-space slope tilts the normal (Mikkelsen's bump mapping of unparametrized surfaces). The turf has none, which only speckled
     // it, and it fades with distance, where it would shimmer.
+    if(cape*rocky>0.0){
+        vec3 facet=normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));if(dot(facet,NORMAL)<0.0)facet=-facet;
+        NORMAL=normalize(mix(NORMAL,facet,cape*rocky*.6));
+    }
     float relief=max(rocky*.05,max(worn*.03,scree*.05))*(1.0-smoothstep(.1,.5,far));
     if(relief>0.0){
         float height=dot(ALBEDO,vec3(.3,.5,.2))*relief;

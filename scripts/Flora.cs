@@ -64,13 +64,13 @@ public partial class World
         foreach(var p in feet)
         {
             float k=r.Randf(),a=r.Randf(),b=r.Randf(),c=r.Randf();if(k>.46f)continue;
-            var q=new Vector2(p.X,p.Z)+Toward(p,1)*(k>.36f?.6f:.1f+.45f*a)+Vector2.FromAngle(c*Mathf.Tau)*.25f;if(Slope(q)>(k>.36f?1:1.3f)||k>.36f&&Gap(q.X,q.Y)<3)continue;
+            var q=new Vector2(p.X,p.Z)+Toward(p,1)*(k>.36f?.6f:.1f+.45f*a)+Vector2.FromAngle(c*Mathf.Tau)*.25f;if(Slope(q)>(k>.36f?1:1.3f)||k>.36f&&Gap(q.X,q.Y)<3||Cape(q.X,q.Y)>0)continue;
             if(k>.36f)bushes.Add((At(q),.45f+.4f*b,c*Mathf.Tau,a<.5f?"shrub_a":"shrub_b"));else if(k<.15f)ferns.Add((At(q),.5f+.45f*b));else clumps.Add((At(q),.4f+.5f*b));
         }
         foreach(var p in brows)
         {
             float k=r.Randf(),a=r.Randf(),b=r.Randf();if(k>.4f)continue;
-            var q=new Vector2(p.X,p.Z)+Toward(p,-1)*(.4f+.5f*a);if(Level(q))fringe.Add((At(q),.35f+.45f*b));
+            var q=new Vector2(p.X,p.Z)+Toward(p,-1)*(.4f+.5f*a);if(Level(q)&&(Cape(q.X,q.Y)<=0||p.Y>WaterLevel+5))fringe.Add((At(q),.35f+.45f*b));
         }
         // Ferns under the cedars, zelkovas and bamboo.
         foreach(var (at,radius,litter) in crowns)
@@ -122,24 +122,48 @@ public partial class World
         // built: sunk half into the face, a few to a stretch, they break its flat run and its brow's line.
         var built=ActorVisual.Descendants(this).OfType<MeshInstance3D>().Where(m=>m.Mesh is BoxMesh or CylinderMesh or SphereMesh||m.Mesh.ResourcePath.StartsWith("res://assets/models/")&&!m.Mesh.ResourcePath.Contains("/props/"))
             .Select(m=>(m.GlobalTransform*m.GetAabb()).Grow(1.5f)).Concat(Parts.SelectMany(t=>new[]{new Aabb(t.From,Vector3.Zero).Grow(5),new Aabb(t.To,Vector3.Zero).Grow(5)})).ToArray();
-        var rocks=new List<(Transform3D At,int Kind)>();
+        var rocks=new List<(Transform3D At,int Kind,bool Sea)>();
         foreach(var (p,n) in faces)
         {
             float k=r.Randf(),a=r.Randf(),b=r.Randf(),c=r.Randf(),e=r.Randf(),more=r.Randf();if(k>.08f)continue;
             float off=InPlay(p.X,p.Z)?(p.Z<RelaySouth-4&&p.Z>RelayNorth+4?Carve(p.X,p.Z).Edge:0):Math.Min(Beyond(p.X,p.Z),Carved(p.X,p.Z)?Carve(p.X,p.Z).Maze:99);
             float size=.7f+1.5f*a*a,low=p.Y;for(int i=0;i<8;i++){var d=Vector2.FromAngle(i*Mathf.Tau/8)*3;low=Math.Min(low,Height(p.X+d.X,p.Z+d.Y));}
-            var at=p-n*size*.5f;if(off<1.5f||p.Y-low<2+size||built.Any(box=>box.HasPoint(at)))continue;
-            rocks.Add((new Transform3D(Basis.FromEuler(new(b*Mathf.Tau,c*Mathf.Tau,e*Mathf.Tau)).Scaled(new Vector3(1,.75f+.7f*e,1)*size),at),(int)(k*10000)%CragKinds));
+            var at=p-n*size*.5f;if(off<1.5f||p.Y-low<2+size||Cape(p.X,p.Z)>0||built.Any(box=>box.HasPoint(at)))continue;
+            rocks.Add((new Transform3D(Basis.FromEuler(new(b*Mathf.Tau,c*Mathf.Tau,e*Mathf.Tau)).Scaled(new Vector3(1,.75f+.7f*e,1)*size),at),(int)(k*10000)%CragKinds,false));
             // Nearly half have a smaller one beside them along the face.
             var along=n.Cross(Vector3.Up);if(more>.45f||along.Length()<.2f)continue;
             var by=p+along.Normalized()*(size*(more<.22f?1.1f:-1.1f));by.Y=Height(by.X,by.Z);float small=size*(.45f+.3f*c);
-            if(by.Y-low>=2+small)rocks.Add((new Transform3D(Basis.FromEuler(new(c*Mathf.Tau,e*Mathf.Tau,b*Mathf.Tau)).Scaled(new Vector3(1,.8f+.5f*b,1)*small),by-n*small*.5f),(int)(more*10000)%CragKinds));
+            if(by.Y-low>=2+small)rocks.Add((new Transform3D(Basis.FromEuler(new(c*Mathf.Tau,e*Mathf.Tau,b*Mathf.Tau)).Scaled(new Vector3(1,.8f+.5f*b,1)*small),by-n*small*.5f),(int)(more*10000)%CragKinds,false));
+        }
+        // Round each cape rocks stand awash from 0.9 m of water out, about where the wall off the beach stops Mio, and two stacks off its
+        // tip: crags again, upright, from the seabed to over the water, each with a cylinder to stop her since she can wade up to the nearest.
+        var surf=new RandomNumberGenerator{Seed=9037};var reef=new StaticBody3D{Name="Sea rocks"};AddChild(reef);
+        void Awash(Vector2 q,float wide,float over,float yaw,float lean,int kind)
+        {
+            float bed=Height(q.X,q.Y)-.4f,top=WaterLevel+over;
+            rocks.Add((new Transform3D(Basis.FromEuler(new(lean,yaw,lean*.6f)).Scaled(new Vector3(wide,top-bed,wide)/1.3f),new(q.X,(bed+top)/2,q.Y)),kind,true));
+            reef.AddChild(new CollisionShape3D{Shape=new CylinderShape3D{Radius=wide*.38f,Height=top-bed},Position=new(q.X,(bed+top)/2,q.Y)});
+        }
+        foreach(var (root,tip,radius) in Capes)
+        {
+            var along=(tip-root).Normalized();var across=along.Orthogonal();float length=(tip-root).Length();
+            for(int i=0;i<150;i++)
+            {
+                var q=root+along*surf.RandfRange(0,length+8)+across*surf.RandfRange(-radius-6,radius+6);float a=surf.Randf(),b=surf.Randf(),yaw=surf.Randf()*Mathf.Tau,lean=surf.RandfRange(-.5f,.5f);int kind=surf.RandiRange(0,CragKinds-1);
+                float deep=WaterLevel-Height(q.X,q.Y);if(deep<.9f||deep>3||!Enumerable.Range(0,8).Any(k=>Vector2.FromAngle(k*Mathf.Tau/8)*3 is var d&&Cape(q.X+d.X,q.Y+d.Y)>.3f))continue;
+                Awash(q,.8f+2.4f*a*a,.15f+1.6f*b*b*b,yaw,lean,kind);
+            }
+            for(int i=0;i<2;i++)
+            {
+                var q=tip+along*surf.RandfRange(5,10)*(i+1)*.7f+across*surf.RandfRange(-5,5);float wide=surf.RandfRange(2.6f,4.2f),over=surf.RandfRange(3,6.5f)/(i+1),yaw=surf.Randf()*Mathf.Tau,lean=surf.RandfRange(-.12f,.12f);
+                Awash(q,wide,over,yaw,lean,surf.RandiRange(0,CragKinds-1));
+            }
         }
         var crags=new Node3D{Name="Crags"};AddChild(crags);
-        foreach(var cell in rocks.GroupBy(t=>(t.Kind,Mathf.FloorToInt(t.At.Origin.X/64),Mathf.FloorToInt(t.At.Origin.Z/64))))
+        foreach(var cell in rocks.GroupBy(t=>(t.Kind,Mathf.FloorToInt(t.At.Origin.X/64),Mathf.FloorToInt(t.At.Origin.Z/64),t.Sea)))
         {
             var list=cell.ToList();var origin=new Vector3(cell.Key.Item2*64+32,list.Average(t=>t.At.Origin.Y),cell.Key.Item3*64+32);
-            var many=new MultiMesh{TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,Mesh=Crag(cell.Key.Kind),InstanceCount=list.Count};
+            var many=new MultiMesh{TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,Mesh=Crag(cell.Key.Kind,cell.Key.Sea),InstanceCount=list.Count};
             for(int i=0;i<list.Count;i++)many.SetInstanceTransform(i,new Transform3D(list[i].At.Basis,list[i].At.Origin-origin));
             crags.AddChild(new MultiMeshInstance3D{Name=$"Crags {cell.Key}",Multimesh=many,Position=origin,VisibilityRangeEnd=150,VisibilityRangeEndMargin=10});
         }
@@ -196,10 +220,10 @@ public partial class World
     }
     // A crag: a ball of 80 faces, lumpy, cut flat by seven planes, its normals half each face's own and half the ball's, so a face turned from the sun does not read as a hole, in the ground's own material as whole cliff (UV), dry and
     // clear of the roads (UV2), no cliff's foot, beach or wood (colour), so the cliff's rock runs on across it.
-    private const int CragKinds=5;private readonly ArrayMesh?[] cragMeshes=new ArrayMesh?[CragKinds];
-    private ArrayMesh Crag(int kind)
+    private const int CragKinds=5;private readonly ArrayMesh?[] cragMeshes=new ArrayMesh?[CragKinds*2];
+    private ArrayMesh Crag(int kind,bool sea=false)
     {
-        if(cragMeshes[kind] is {} made)return made;
+        int slot=kind+(sea?CragKinds:0);if(cragMeshes[slot] is {} made)return made;
         var look=new RandomNumberGenerator{Seed=9031+(ulong)kind};float g=(1+Mathf.Sqrt(5))/2;
         var v=new Vector3[]{new(-1,g,0),new(1,g,0),new(-1,-g,0),new(1,-g,0),new(0,-1,g),new(0,1,g),new(0,-1,-g),new(0,1,-g),new(g,0,-1),new(g,0,1),new(-g,0,-1),new(-g,0,1)}.Select(q=>q.Normalized()).ToArray();
         int[] f={0,11,5,0,5,1,0,1,7,0,7,10,0,10,11,1,5,9,5,11,4,11,10,2,10,7,6,7,1,8,3,9,4,3,4,2,3,2,6,3,6,8,3,8,9,4,9,5,2,4,11,6,2,10,8,6,7,9,8,1};
@@ -215,10 +239,10 @@ public partial class World
         void T(Vector3 a,Vector3 b,Vector3 c)
         {
             (a,b,c)=(Shape(a),Shape(b),Shape(c));var n=(b-a).Cross(c-a);if(n.Dot(a+b+c)>0){(b,c)=(c,b);n=-n;}
-            foreach(var q in new[]{a,b,c}){st.SetNormal((q.Normalized()-n.Normalized()).Normalized());st.SetUV(Vector2.One);st.SetUV2(new(9,9));st.SetColor(new(0,1,1,1));st.AddVertex(q);}
+            foreach(var q in new[]{a,b,c}){st.SetNormal((q.Normalized()-n.Normalized()).Normalized());st.SetUV(Vector2.One);st.SetUV2(new(9,9));st.SetColor(new(0,1,1,sea?0:1));st.AddVertex(q);}
         }
         for(int i=0;i<f.Length;i+=3){Vector3 a=v[f[i]],b=v[f[i+1]],c=v[f[i+2]],ab=(a+b).Normalized(),bc=(b+c).Normalized(),ca=(c+a).Normalized();T(a,ab,ca);T(b,bc,ab);T(c,ca,bc);T(ab,bc,ca);}
-        var mesh=st.Commit();mesh.SurfaceSetMaterial(0,groundMaterial);return cragMeshes[kind]=mesh;
+        var mesh=st.Commit();mesh.SurfaceSetMaterial(0,groundMaterial);return cragMeshes[slot]=mesh;
     }
     // A tree for the woods behind the first trees and on the far mountains, of a few faces with rounded normals: a cedar's stacked cones,
     // or a broadleaf crown of three lumps over a short trunk, each darker underneath.

@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The ground as the player sees it: the follow camera's height and field of view round Hoshikawa and Komorebi, on the coast and at the
+# The ground as the player sees it: the follow camera's height and field of view round Hoshikawa and Komorebi, on the coast and round its capes, at the
 # river's mouth, along the Old Relay Road, in Cedar Pass, at nine places in Tunnel Mountain and on the station's forecourt, then a look
 # straight down and the valley from above.
 # Usage: $GODOT_MONO --path . --script res://tools/review_terrain.gd [-- --out=subdir] [--only=name,name]
@@ -47,6 +47,11 @@ func review():
 		["relay-plaza",Vector2(2,-152),Vector2(0,-1),7.5,3.0,9.0],
 		["beach",Vector2(-70,50),Vector2(-.7,.7),7.5,2.8,9.0],
 		["river-mouth",Vector2(-52,3),Vector2(-1,-.4),7.5,2.8,9.0],
+		["cape",Vector2(-68,47),Vector2(-.35,.94),5.5,2.4,8.0],
+		["cape-north",Vector2(-69,43),Vector2(-.5,-.87),7.5,2.8,9.0],
+		["south-shore",Vector2(-46,85),Vector2(-.93,.36),7.5,2.8,9.0],
+		["south-cape",Vector2(-40,85),Vector2(.9,.44),7.5,2.8,9.0],
+		["coast-air",Vector2(-74,64),Vector2(-.6,.8),36.0,24.0,0.0],
 		["cedar-pass",Vector2(-2,-194),Vector2(0,-1),7.5,2.8,9.0],
 		["cedar-overlook",Vector2(20,-224),Vector2(1,-.25),7.0,2.8,7.0],
 		["court",Vector2(96,-153),Vector2(1,-.3),7.0,2.8,7.0],
