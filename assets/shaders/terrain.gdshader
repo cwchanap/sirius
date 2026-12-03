@@ -66,7 +66,10 @@ void fragment() {
     // Bare soil shows through where the ground steepens, before the rock.
     // Under a tree's crown needles and leaf litter lie over the turf, and bare earth round its roots.
     float cover=textureLod(cover_map,(p-cover_rect.xy)/cover_rect.zw,0.0).r;
-    float wood=smoothstep(.1,.55,cover+(mid-.5)*.35+(fine-.5)*.2+(drift-.5)*.3)*.85;
+    // COLOR.b is 0 in the woods nobody walks (World.Forest()): their floor is litter close to and, from further off, the green of the
+    // crowns over it, the cedar stands darker than the broadleaf between them (World.Stands()'s own waves).
+    float forest=smoothstep(.3,.7,1.0-COLOR.b+(mid-.5)*.3);
+    float wood=max(smoothstep(.1,.55,cover+(mid-.5)*.35+(fine-.5)*.2+(drift-.5)*.3)*.85,forest*.9);
     float soil=max(max(smoothstep(.14,.26,slope+(fine-.5)*.1)*.5,(skirt-scree)*.8),smoothstep(.86,1.0,cover+(fine-.5)*.2)*.7);
     // COLOR.g is 0 on the beach (World.Ground()), where sand lies in place of turf.
     float sand=smoothstep(.25,.75,1.0-COLOR.g+(mid-.5)*.5);
@@ -88,6 +91,10 @@ void fragment() {
             turf=mix(turf,hash(id)>.45?vec3(.72,.71,.64):vec3(.7,.56,.1),bloom);
         }
         if(wood>0.0)turf=mix(turf,lay(litter_map,p*.3,dx*.3,dy*.3,far,LITTER,vec3(.125,.098,.058),1.3),wood);
+        if(forest>0.0){
+            float stand=smoothstep(-.2,.2,sin(p.x*.045+1.3)*sin(p.y*.05)+.5*sin(p.x*.11-p.y*.09)+.3*sin(p.x*.023+p.y*.031));
+            turf=mix(turf,mix(vec3(.04,.085,.022),vec3(.02,.048,.016),stand)*(.7+.6*drift)*(.8+.4*fine),forest*smoothstep(.2,.9,far));
+        }
     }
     // The road is packed earth, pebbly in drifts.
     if(under&&(worn>0.0||soil>0.0)||wet>0.0){

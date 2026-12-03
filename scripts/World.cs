@@ -108,12 +108,24 @@ public partial class World : Node3D
         bool cedar=z<-60,near=cedar?Math.Abs(z-CedarZ)<7:Math.Abs(z+8)<6||(z>-6&&z<57.5f&&Math.Abs(x-BrookX(z))<3.2f);
         return near?Height(x,z)-(cedar?CedarLevel:WaterLevel):.35f;
     }
-    // The rendered terrain between its 1 m vertices: Terrain() splits each cell on the (x+1,z)-(x,z+1) diagonal.
+    // The rendered terrain between its 1 m vertices: Terrain() splits each cell on the (x+1,z)-(x,z+1) diagonal, or on the other where
+    // Turned() says.
     public static float MeshHeight(float x,float z)
     {
-        int x0=Mathf.FloorToInt(x),z0=Mathf.FloorToInt(z);float fx=x-x0,fz=z-z0;
-        return fx+fz<=1?Height(x0,z0)+fx*(Height(x0+1,z0)-Height(x0,z0))+fz*(Height(x0,z0+1)-Height(x0,z0))
-            :Height(x0+1,z0+1)+(1-fx)*(Height(x0,z0+1)-Height(x0+1,z0+1))+(1-fz)*(Height(x0+1,z0)-Height(x0+1,z0+1));
+        int x0=Mathf.FloorToInt(x),z0=Mathf.FloorToInt(z);float fx=x-x0,fz=z-z0,a=Height(x0,z0),b=Height(x0+1,z0),c=Height(x0,z0+1),e=Height(x0+1,z0+1);
+        if(Turned(x0,z0,1,a,b,c,e))return fx>=fz?a+fx*(b-a)+fz*(e-b):a+fz*(c-a)+fx*(e-c);
+        return fx+fz<=1?a+fx*(b-a)+fz*(c-a):e+(1-fx)*(c-e)+(1-fz)*(b-e);
+    }
+    // Whether the cell at (x, z), its corners' heights a (x, z), b (x+step, z), c (x, z+step) and e, is split on its a-e diagonal: where
+    // the usual diagonal's ends differ by Flip metres a metre more than that one's, as across a cliff, whose brow a diagonal running up it
+    // cuts into teeth. Only on the cliffs nobody stands on, 1.5 m outside any floor or the play area's edge and not at the station, so no
+    // floor's own edge, and nothing that meets one (a stair's head, a bridge's end), moves.
+    public const float Flip=.5f;
+    public static bool Turned(int x,int z,int step,float a,float b,float c,float e)
+    {
+        if(Math.Abs(a-e)+Flip*step>=Math.Abs(b-c))return false;
+        float mx=x+step/2f,mz=z+step/2f;
+        return mx<StationWest&&(InPlay(mx,mz)?mz<RelaySouth&&mz>RelayNorth&&Carve(mx,mz).Edge>1.5f:Beyond(mx,mz)>1.5f&&(!Carved(mx,mz)||Carve(mx,mz).Maze>1.5f));
     }
     public static string RegionAt(Vector3 p) => InStation(p.X, p.Z)||InsideStation(p.X, p.Z) ? StationName : InMaze(p.X, p.Z) ? MazeName : p.Z < -232 ? "Komorebi" : p.Z < RelayNorth ? "Cedar Pass" : p.Z < RelaySouth ? "Old Relay Road" : "Hoshikawa";
     public static readonly Color Jade = new("72e5cc"), Gold = new("eacb89"), Ink = new("152c33");
@@ -360,6 +372,7 @@ public partial class World : Node3D
             // Near-level ground a cell from a cliff, clear of the water and the roads: its foot where ground stands over it, else its brow. Flora() plants them.
             for(int i=0;i<d.V.Length;i++)if(d.UV[i].X<.35f&&d.UV[i].Y>.5f&&d.Shore[i].X>=.34f&&d.Shore[i].Y>2.1f&&Wild(d.V[i].X,d.V[i].Z))
                 {if(d.Under[i].R>.5f)feet.Add(d.V[i]);else if(d.Under[i].R<.2f)brows.Add(d.V[i]);}
+            for(int i=0;i<d.V.Length;i++)if(d.UV[i].X>.5f&&d.Shore[i].X>=.34f&&d.V[i].X<StationWest)faces.Add((d.V[i],d.N[i]));
             Mesh(this,$"Rolling terrain {area.Position.X} {area.Position.Y}",mesh,Vector3.Zero,material);
             ground.AddChild(new CollisionShape3D { Shape = mesh.CreateTrimeshShape() });
         }
@@ -386,7 +399,8 @@ public partial class World : Node3D
         if(!IsFine(p))foreach(var (a,b,beyond) in new[]{(p,p+d,p-r),(p+r,p+r+d,p+r),(p,p+r,p-d),(p+d,p+r+d,p+d)})if(IsFine(beyond))sides.Add((a,b));
         return sides;
     }
-    // A terrain grid over `area` at `step` metres, split on the (x+step,z)-(x,z+step) diagonal like the water grids. UV2.x is Shore(), which
+    // A terrain grid over `area` at `step` metres, split on the (x+step,z)-(x,z+step) diagonal like the water grids, or across a cliff on the
+    // other (Turned()). UV2.x is Shore(), which
     // varies across each triangle as the ground does, so the wet band painted from it follows the ground's own contour; UV2.y is RoadGap()
     // in the play area and over Tunnel Mountain east of it, 9 elsewhere, so the road's paint stays off the other mountains and the beach. With `skipFine`,
     // the 4 m grid leaves out the 1 m ground and fans each cell along its edge to that ground's own vertices, so the two meet without a crack.
@@ -415,7 +429,7 @@ public partial class World : Node3D
             // Its green is 0 on the beach, the ground by the sea (and within 6 m of its edge of the play area) under 1.2 m over the water, running
             // out by 2 m, and 1 elsewhere, as a mesh without colours reads.
             float rise=0;for(int i=-2;i<3;i++)for(int j=-2;j<3;j++)rise=Math.Max(rise,H(p+new Vector2I(i,j)*s)-H(p));
-            at[p]=k=v.Count;v.Add(new(x,H(p),z));n.Add(normal);uv.Add(new(cliff,near));under.Add(new(Math.Clamp(rise/(1.2f*s),0,1),1-Math.Max(Sea(x,z),Math.Max(Sea(x-6,z),Sea(x,z+6)))*(1-Mathf.SmoothStep(1.2f,2,H(p)-WaterLevel)),0));
+            at[p]=k=v.Count;v.Add(new(x,H(p),z));n.Add(normal);uv.Add(new(cliff,near));under.Add(new(Math.Clamp(rise/(1.2f*s),0,1),1-Math.Max(Sea(x,z),Math.Max(Sea(x-6,z),Sea(x,z+6)))*(1-Mathf.SmoothStep(1.2f,2,H(p)-WaterLevel)),1-Forest(x,z)));
             shore.Add(new(Shore(x,z),InPlay(x,z)?Math.Min(RoadGap(x,z),PathGap(x,z)):x>HalfWidth?RoadGap(x,z):9));return k;
         }
         // Wound clockwise seen from above, the terrain's front.
@@ -437,6 +451,7 @@ public partial class World : Node3D
                 var on=sides.SelectMany(s=>new[]{s.A,s.B}).ToHashSet();var o=new[]{p,p+r,p+d,p+r+d}.Single(c=>!on.Contains(c));
                 foreach(var (a,b) in sides){var u=(b-a)/step;for(var q=a;q!=b;q+=u)T(o,q,q+u);}
             }
+            else if(Turned(x,z,step,H(p),H(p+r),H(p+d),H(p+r+d))){T(p,p+r,p+r+d);T(p,p+r+d,p+d);}
             else{T(p,p+r,p+d);T(p+r,p+r+d,p+d);}
         }
         return index.Count==0?null:(v.ToArray(),n.ToArray(),uv.ToArray(),shore.ToArray(),under.ToArray(),index.ToArray());
@@ -738,7 +753,7 @@ public partial class World : Node3D
     // Grass and rice tufts in 32 m chunks, each around its own origin so culling and the visibility range drop what is out of sight.
     // Each scattered tuft gathers per-1 neighbours where `open` allows. Neighbours, colours and blades come from `look`, seeded
     // per field, so a field never draws from a scatter stream.
-    private void Grass(string name,List<(Vector3 P,float H)> seeds,int per,Func<Vector2,bool> open,int blades,float lean,Color root,Color tip,float dry,ulong seed)
+    private void Grass(string name,List<(Vector3 P,float H)> seeds,int per,Func<Vector2,bool> open,int blades,float lean,Color root,Color tip,float dry,ulong seed,float wide=1)
     {
         grassMaterial??=new ShaderMaterial{Shader=GD.Load<Shader>("res://assets/shaders/grass.gdshader")};
         var look=new RandomNumberGenerator{Seed=seed};var field=new Node3D{Name=name};AddChild(field);
@@ -756,19 +771,19 @@ public partial class World : Node3D
             {
                 float shade=look.RandfRange(.82f,1.1f);bool straw=look.Randf()<dry;
                 var top=(straw?new Color("c4b47c"):tip.Lerp(new("bfc46c"),look.Randf()*.55f))*shade;
-                Tuft(st,look,p-origin,h,blades,lean,(root*shade).SrgbToLinear(),top.SrgbToLinear());
+                Tuft(st,look,p-origin,h,blades,lean,(root*shade).SrgbToLinear(),top.SrgbToLinear(),wide);
             }
             st.Index();var m=Mesh(field,$"{name} {chunk.Key}",st.Commit(),origin,grassMaterial);
             m.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;m.VisibilityRangeEnd=90;m.VisibilityRangeEndMargin=8;
         }
     }
     // Arching blades, each a tapered quad and a tip; COLOR.a is grass.gdshader's sway weight.
-    private static void Tuft(SurfaceTool st,RandomNumberGenerator look,Vector3 p,float h,int blades,float lean,Color root,Color tip)
+    private static void Tuft(SurfaceTool st,RandomNumberGenerator look,Vector3 p,float h,int blades,float lean,Color root,Color tip,float wide=1)
     {
         var mid=root.Lerp(tip,.55f);
         for(int i=0;i<blades;i++)
         {
-            float a=look.Randf()*Mathf.Tau,bh=h*look.RandfRange(.55f,1.05f),w=look.RandfRange(.022f,.04f),l=lean*look.RandfRange(.4f,1.3f);
+            float a=look.Randf()*Mathf.Tau,bh=h*look.RandfRange(.55f,1.05f),w=look.RandfRange(.022f,.04f)*wide,l=lean*look.RandfRange(.4f,1.3f);
             var dir=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));var side=new Vector3(-dir.Z,0,dir.X)*w;
             var b=p+dir*look.RandfRange(0,.05f);var m=b+dir*l*bh*.3f+Vector3.Up*bh*.55f;var t=b+dir*l*bh+Vector3.Up*bh*(1-.35f*l);
             var n=(Vector3.Up+dir*.35f).Normalized();
