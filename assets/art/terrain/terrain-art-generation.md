@@ -110,3 +110,19 @@ Subject: a 3 metre by 3 metre patch of forest floor under old Japanese cedars. D
 ```
 Subject: a 3 metre by 3 metre patch of a quiet sea beach above the tide line. Fine pale grey-tan sand with soft wind ripples, scattered tiny shell fragments, a few small dark pebbles no bigger than a fingertip and thin lines of dry seaweed specks, evenly spread over the whole square. Muted warm grey-beige, never yellow or orange, matte and dry. No footprints, no large shells, no stones, no driftwood, no plants, no water, no foam.
 ```
+
+## Fern frond (2026-12-03)
+
+The ferns were rows of plain triangles, stiff close to. One painted frond replaces them: `scripts/Flora.cs` bends it along each frond's stem and `assets/shaders/frond.gdshader` cuts it out by its alpha and tints it down to the game's greens. Made with the OpenAI Images API from the cloud session (model `gpt-image-2.6-sunburst`, 1024x1536, `quality` high, `background` transparent, png, `n` 1, this prompt alone with no shared head), two takes from the same prompt, the pick byte-identical to the API's output; the code reads the frond's own box in it (`World.FrondRect`: x 102 to 920, y 5 to 1532) instead of cropping the file.
+
+| File | Size | Raw sha256 | Take | Edits |
+|---|---|---|---|---|
+| `frond.png` | 1024×1536 | `a1acce0eb4498105350a8be3d6ca504b31ef9a983372c4ec348a5781aa7e7d8e` | 2 of 2 | none |
+
+Review of the takes on a dark ground: both are one straight, symmetrical frond with a clean alpha edge (alpha runs 0 to 254). The one kept has broader pinnae set closer, which holds together better at the size a fern is seen in the game than the finer-toothed other take (sha256 `76a58680812f4ccc247c6909ddc1f4bed882212b723725c1c0d6fb8ffd90c030`). Its linear mean is (.211, .365, .038), far brighter than the turf, so the fern's vertex colours multiply it by .22 at the crown to .5 at the tip.
+
+### frond.png
+
+```
+A single fern frond as a foliage texture for a 3D game, seen flat from directly above like a pressed botanical specimen, laid perfectly straight and upright: the cut base of its stem at the bottom centre of the image, its pointed tip at the top centre, filling almost the full height of the image, with clear empty margin left and right. A Japanese lady fern frond: a slender midrib with about twenty-two pairs of narrow, finely toothed pinnae set close together, short at the base, longest a third of the way up and tapering evenly to the tip, symmetrical left and right. Painterly naturalistic style for a warm anime JRPG set in a rural Japanese mountain valley in early summer: soft brushwork, fresh mid green, slightly darker toward the base and lighter yellow-green toward the tip, a thin paler midrib, evenly and diffusely lit, matte. Only this one frond: no other leaves, no ground, no cast shadow, no drop shadow, no outline, no glow, no text, no border. Fully transparent background.
+```
