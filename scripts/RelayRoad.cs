@@ -58,7 +58,7 @@ public partial class World
     // The river's bank south of RelaySouth+2 and Cedar Pass north of RelayNorth+2 count as floors too, at their own ground's level there,
     // so the mountain rises from them in the same cliffs; both stop at the play area's east edge, where the maze's mountain begins.
     // With the ground, how far (x, z) lies outside the nearest floor, and outside the nearest of the maze's.
-    private static (float Ground,float Edge,float Maze,float Relay) Carve(float x,float z)
+    private static (float Ground,float Edge,float Maze,float Relay,float Level) Carve(float x,float z)
     {
         var reaches=Cut;var list=Listed(x,z);int n=list.Length;Span<float> g=stackalloc float[n+2],l=stackalloc float[n+2];float relay=float.MaxValue,maze=float.MaxValue;
         for(int i=0;i<n;i++){ref readonly var r=ref reaches[list[i]];g[i]=Gap(r,x,z,out l[i])-r.Half;if(r.Maze)maze=Math.Min(maze,g[i]);else relay=Math.Min(relay,g[i]);}
@@ -68,7 +68,8 @@ public partial class World
         float soft=.3f+.3f*Math.Max(0,edge),weights=0,sum=0;
         for(int i=0;i<n+2;i++){float k=(g[i]-edge)/soft;if(k<Faint){float w=MathF.Exp(-k);weights+=w;sum+=w*l[i];}}
         float cliff=6+1.2f*Mathf.Sin(x*.13f+z*.07f)*Mathf.Sin(x*.05f-z*.11f);
-        return (sum/weights+cliff*Mathf.SmoothStep(.3f,2.8f,edge)+Mathf.SmoothStep(4,40,edge)*(9+4*Mathf.Sin(x*.06f)*Mathf.Sin(z*.045f)),edge,maze,relay);
+        float level=sum/weights;
+        return (level+cliff*Mathf.SmoothStep(.3f,2.8f,edge)+Mathf.SmoothStep(4,40,edge)*(9+4*Mathf.Sin(x*.06f)*Mathf.Sin(z*.045f)),edge,maze,relay,level);
     }
     private static float RelayGround(float x,float z)=>Carve(x,z).Ground;
     // A reach more than 16 softenings further out than the nearest weighs under 1e-7 of it in the blend, and is left out. So for each 16 m
@@ -96,6 +97,25 @@ public partial class World
         }).ToArray();
         return listed[(Mathf.FloorToInt(z)-Squares.Position.Y)/Square*w+(Mathf.FloorToInt(x)-Squares.Position.X)/Square];
     }
+    // Tunnel Mountain's and the station's painted trails are joined by paint alone where one ends within 9 m of another on the same
+    // level with floor between them: a yard's short trail and the path into it were two dabs of earth with lawn between.
+    private static (Vector2 A,Vector2 B,float Paint)[]? links;
+    private static (Vector2 A,Vector2 B,float Paint)[] Links=>links??=Join();
+    private static (Vector2 A,Vector2 B,float Paint)[] Join()
+    {
+        var painted=SiteTrails.Where(t=>t.Paint>0).ToArray();var joins=new List<(Vector2,Vector2,float)>();
+        for(int k=0;k<painted.Length;k++)foreach(var end in new[]{painted[k].Points[0],painted[k].Points[^1]})
+        {
+            Vector2 p=new(end.X,end.Z),near=p;float best=9;int other=-1;
+            for(int o=0;o<painted.Length;o++)if(o!=k)for(int i=0;i+1<painted[o].Points.Length;i++)
+            {
+                Vector3 a=painted[o].Points[i],b=painted[o].Points[i+1];Vector2 a2=new(a.X,a.Z),d=new Vector2(b.X,b.Z)-a2;float t=Math.Clamp((p-a2).Dot(d)/d.LengthSquared(),0,1);
+                if(p.DistanceTo(a2+d*t)<best&&Math.Abs(a.Y+(b.Y-a.Y)*t-end.Y)<.8f){best=p.DistanceTo(a2+d*t);near=a2+d*t;other=o;}
+            }
+            if(other>=0&&best>.5f&&Carve((p.X+near.X)/2,(p.Y+near.Y)/2).Maze<0)joins.Add((p,near,Math.Min(painted[k].Paint,painted[other].Paint)));
+        }
+        return joins.ToArray();
+    }
     // How far (x, z) lies from the middle of the painted road, less the paint's half width over 2 m: terrain.gdshader paints the road
     // from vertex UV2.y, fading it out between 2 and 3.3. Hoshikawa's street and the pass road follow RoadX(); the relay road's trails
     // take over under the stone bridge's north abutment and hand back to RoadX() under the viaduct's broken arch. East of the play area
@@ -113,6 +133,7 @@ public partial class World
             if(x<r.MinX-near||x>r.MaxX+near||z<r.MinZ-near||z>r.MaxZ+near)continue;
             gap=Math.Min(gap,Gap(r,x,z,out _)-r.Paint+2);
         }
+        if(east)foreach(var (a,b,paint) in Links){Vector2 q=new(x,z),d=b-a;gap=Math.Min(gap,q.DistanceTo(a+d*Math.Clamp((q-a).Dot(d)/d.LengthSquared(),0,1))-paint+2);}
         return gap;
     }
     // How far (x, z) lies outside the nearest floor, the maze's, the river's bank and Cedar Pass included: under 0 on a floor, over 2.8 on
@@ -191,7 +212,7 @@ public partial class World
         var trees=new List<Vector2>();
         for(int i=0;i<200;i++)
         {
-            float x=X(),z=Z(),s=r.RandfRange(.8f,1.4f);var (_,_,maze,edge)=Carve(x,z);
+            float x=X(),z=Z(),s=r.RandfRange(.8f,1.4f);var (_,_,maze,edge,_)=Carve(x,z);
             // Chosen by the relay road's own trails, so the stream runs as before the maze; one that would stand on the maze's way in, or
             // reach its crown up through the viaduct's deck, where the old line comes out onto it, is drawn and dropped.
             if(edge>3.5f&&edge<16&&trees.All(c=>c.DistanceTo(new(x,z))>3)){trees.Add(new(x,z));if(maze>3.5f&&!(x<40&&Math.Abs(z+168)<6))Tree(new(x,Height(x,z),z),s,"countryside",r);else for(int k=0;k<3;k++)r.Randf();}

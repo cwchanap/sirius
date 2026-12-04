@@ -24,7 +24,7 @@ public partial class World
     // within 18 m of a maze floor that is Carve()'s ground, and past that it climbs 2 m a metre back into the ranges, so their ridges, the
     // rivers' springs and their gorges stand as they were. Where the mountain lies lower than a floor's own walls, as over the north wood,
     // they stand up out of it, Carve()'s within 10 m of the floor and falling away 1.5 m a metre beyond, so no floor runs out onto it.
-    public static float MazeCut(float x,float z,float y){var (ground,_,maze,_)=Carve(x,z);return Math.Min(Math.Max(y,ground-1.5f*Math.Max(0,maze-10)),ground+2*Math.Max(0,maze-18));}
+    public static float MazeCut(float x,float z,float y){var (ground,_,maze,_,_)=Carve(x,z);return Math.Min(Math.Max(y,ground-1.5f*Math.Max(0,maze-10)),ground+2*Math.Max(0,maze-18));}
     // How far (x, z) lies outside the nearest of the maze's floors, as RelayEdge() does for every floor.
     public static float MazeEdge(float x,float z)=>Carve(x,z).Maze;
     // The maze's trails, as Trails: (x, ground level, z) points, the half width of their floors and of their paint. The old road in is
@@ -263,12 +263,12 @@ public partial class World
         Tree(Ground(125.5f,-149.5f),1.9f,"sugi",r);
         for(int i=0;i<260;i++)
         {
-            float x=X(),z=Z(),s=r.RandfRange(.8f,1.4f);var (_,_,maze,_)=Carve(x,z);
+            float x=X(),z=Z(),s=r.RandfRange(.8f,1.4f);var (_,_,maze,_,_)=Carve(x,z);
             if(maze>3.5f&&maze<14&&trees.All(c=>c.DistanceTo(new(x,z))>3.5f)){trees.Add(new(x,z));Tree(Ground(x,z),s,i%3==0?"sugi":"countryside",r);}
         }
         for(int i=0;i<900;i++)
         {
-            float x=X(),z=Z(),s=r.RandfRange(.4f,1.3f),turn=r.Randf()*Mathf.Tau;var (_,_,maze,_)=Carve(x,z);
+            float x=X(),z=Z(),s=r.RandfRange(.4f,1.3f),turn=r.Randf()*Mathf.Tau;var (_,_,maze,_,_)=Carve(x,z);
             if(maze>-1.2f&&maze<.4f&&RoadGap(x,z)>3.6f)Boulder("Maze boulder",x,z,s,turn,false);
         }
         bool Open(float x,float z)=>Carve(x,z).Maze<-.3f&&RoadGap(x,z)>3.4f&&x>HalfWidth;
