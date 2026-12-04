@@ -147,17 +147,21 @@ public partial class World
     // From, its place on the floor, and drops while Mio is in its Yard and the robots there are not all shut down.
     public record Part(string Name,string Kind,Node3D Body,Vector3 From,Vector3 To=default,float Closed=0,float Open=0,float Yaw=0,float Size=0,float Span=0,string? Yard=null,Vector2? Bend=null,float Long=0)
     {
-        public bool Shortcut=>Kind is "ladder" or "stair" or "gate" or "plate" or "shutter";
+        // The station adds a plank bridge slid over a hole, the signal cabin's lever and the rail gates that lever opens, all kept open as
+        // the shortcuts are.
+        public bool Shortcut=>Kind is "ladder" or "stair" or "gate" or "plate" or "shutter" or "bridge" or "lever" or "rail";
         // A door, worked from its From side only: from its To side it says so.
-        public bool OneWay=>Kind is "gate" or "plate" or "shutter";
+        public bool OneWay=>Kind is "gate" or "plate" or "shutter" or "bridge";
         // A rolling load turns about its spin axis; the station's wagon runs on its own axles along a bend, so Traps.cs treats it apart.
         public bool Rolls=>World.Rolls(Kind);
         public Transform3D Rest {get;}=Body.Transform;
-        // A shutter rises its angle in metres; a plate falls about its own X, as a ladder or a stair swings down.
+        // A shutter rises its angle in metres and a plank bridge slides it east; a plate falls about its own X, as a ladder or a stair swings
+        // down, and a lever turns about it.
         public void Swing(float angle)
         {
             if(Kind=="shutter")Body.Position=Rest.Origin+Vector3.Up*angle;
-            else Body.Quaternion=new Quaternion(Vector3.Up,Yaw)*new Quaternion(Kind=="gate"?Vector3.Up:Vector3.Right,angle);
+            else if(Kind=="bridge")Body.Position=Rest.Origin+Vector3.Right*angle;
+            else Body.Quaternion=new Quaternion(Vector3.Up,Yaw)*new Quaternion(Kind is "gate" or "rail"?Vector3.Up:Vector3.Right,angle);
         }
         // The run's length, and where a point s metres along it stands, with its direction there: the wagon's bend is Siding 2's own.
         public float PathLength=>World.RunLength(From,To,Bend);
@@ -341,10 +345,10 @@ public partial class World
     }
     // A ladder or stair let down from a brow at `top` to `foot`, worked at `from` beside its hinge, standing at `closed` about it until then.
     // Hinged just under the brow and with no end standing proud of it, so she steps on and off it at either end without a ledge.
-    private void Stair(string name,string kind,Vector3 top,Vector3 foot,float closed,Vector3 from)
+    private void Stair(string name,string kind,Vector3 top,Vector3 foot,float closed,Vector3 from,Node3D? parent=null)
     {
         var d=foot-top;float length=d.Length();
-        var part=new AnimatableBody3D{Name=name,Position=top+Vector3.Down*.1f,CollisionMask=0};AddChild(part);
+        var part=new AnimatableBody3D{Name=name,Position=top+Vector3.Down*.1f,CollisionMask=0};(parent??this).AddChild(part);
         part.AddChild(new CollisionShape3D{Position=new(0,-.08f,length/2+.1f),Shape=new BoxShape3D{Size=new(1.5f,.16f,length+.2f)}});
         // The Tripo ladder (7.84 m, hinge brackets at its head) fitted to the walk box: its rung tops 2 cm above it and its rails to the box's sides.
         if(kind=="ladder")Model(part,"Ladder","ladder",new(0,-.15f,length/2),-90,new(1.3f,1.3f,1.3f)).Scale=new(length/7.84f,.8f,1.15f);

@@ -1,7 +1,8 @@
 extends SceneTree
 # Render cost at three village viewpoints, four in Tunnel Mountain (the Court, the Row, the Signal yard and the Mast), three on
 # Hoshikawa Station's outside (the tunnel arrival facing east, the forecourt facing north to the station and the yard facing the gantry)
-# and four inside it (the concourse, the mall's south alley, the catwalk over the concourse on 2F and platform 1 under the train shed). Draw calls and primitives repeat exactly, so compare those between commits;
+# and five inside it (the concourse, the mall's south alley, the catwalk over the concourse on 2F, platform 1 under the train shed and
+# platform 2 with the freight train in, once the signal cabin's lever has brought it). Draw calls and primitives repeat exactly, so compare those between commits;
 # fps and CPU render time drift with machine load. GPU time reads 0 under Metal Forward Mobile, so it is not sampled.
 const SETTLE_FRAMES=90
 const SAMPLE_FRAMES=240
@@ -80,4 +81,18 @@ func run():
 		var cpu=await sample_cpu(vp,SAMPLE_FRAMES)
 		assert(game.get("Mode")==1,"the sample left live play")
 		print("RENDER ",spot," draws=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," prims=",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," cpu_ms_median=",cpu)
+	# Platform 2 with the train in: the lever pulled in the signal cabin, the train given its run in, and the view east along the platform.
+	mio.position=Vector3(2003,305.1,-2057)
+	mio.velocity=Vector3.ZERO
+	await process_frame
+	game.call("Interact")
+	for i in range(int(16*60)+30): await process_frame
+	assert(game.get("TrainShare")>=1.0,"the train is not in")
+	mio.position=Vector3(2040,300.1,-2057)
+	mio.velocity=Vector3.ZERO
+	game.set("CameraYaw",-PI/2)
+	for i in range(SETTLE_FRAMES): await process_frame
+	var train_cpu=await sample_cpu(vp,SAMPLE_FRAMES)
+	assert(game.get("Mode")==1,"the sample left live play")
+	print("RENDER platform-2-train ",mio.position," heading=",snapped(rad_to_deg(game.get("CameraYaw")),.1)," draws=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," prims=",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," cpu_ms_median=",train_cpu)
 	quit()

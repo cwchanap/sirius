@@ -92,6 +92,8 @@ Chinese is Taiwan usage (臺灣用語): 軟體, 網路, 資訊, 號誌, 影片, 
 | Departure signal (platform two's at Hoshikawa Station, at the platform's far end; only the signal box's lever turns it, and a train it holds at red stops beside the platform) | 出発信号 | 出發號誌 | 二番線の出発信号 / 第二月台的出發號誌 |
 | Signal box (inside the station, upstairs) | 信号扱所 | 號誌所 | |
 | Lever (the signal box's) | てこ | 拉桿 | The railway word in Japanese |
+| Old line gate (S5, across the old line where it leaves the station's track bed) | 旧線の門 | 舊線鐵門 | |
+| Plank bridge (a plank slid across a hole in a floor) | 渡し板 | 木板橋 | |
 | Rail crawler (the city's machines patrolling the tracks) | 軌道巡回機 | 巡軌機 | Not the patrol robots |
 | Barrier (the villagers' barricade on the station road) | バリケード | 路障 | |
 | Phone box (old line-side telephone) | 電話ボックス | 電話箱 | |

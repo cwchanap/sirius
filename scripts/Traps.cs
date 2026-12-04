@@ -78,7 +78,7 @@ public partial class Game
             if(!struckBy.Contains(t.Name)&&Math.Abs(d.Dot(along3))<t.Size+.4f&&Math.Abs(d.Dot(across))<t.Span+.3f&&d.Y>-1&&d.Y<tall){struckBy.Add(t.Name);Player.Crush(along3);}
             if(run>=length){rolling.Remove(t.Name);t.Body.Visible=false;Dust(p,1.6f,14);Sound("break");}
         }
-        foreach(var (yard,_) in Hoshikawa.World.Locks)
+        foreach(var yard in Hoshikawa.World.Yards)
         {
             if(!Cleared.Contains(yard)&&Enemies.Where(e=>e.Yard==yard).All(e=>e.Dead)){Cleared.Add(yard);Sound("guard");}
             // The gates drop once she is a step past them all, clear of their leaves, and stay down while she is anywhere on the yard's side.
@@ -118,7 +118,7 @@ public partial class Game
     private void Cull()
     {
         var mio=new Vector2(Player.GlobalPosition.X,Player.GlobalPosition.Z);
-        foreach(var e in Enemies)
+        foreach(var e in Enemies.Where(e=>!e.Gone))
         {
             bool near=new Vector2(e.GlobalPosition.X,e.GlobalPosition.Z).DistanceTo(mio)<(e.Visible?FarOff:NearBy);
             if(near!=e.Visible){e.Visible=near;e.ProcessMode=near?ProcessModeEnum.Inherit:ProcessModeEnum.Disabled;}

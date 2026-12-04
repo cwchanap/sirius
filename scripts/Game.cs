@@ -80,7 +80,7 @@ public partial class Game : Node3D
         foreach(var (kind,at,sleeps) in Hoshikawa.World.MazeRobots)
         {
             var p=new Vector3(at.X,Hoshikawa.World.Height(at.X,at.Y)+.1f,at.Y);
-            var enemy=new Enemy {Game=this,Home=p,Position=p,Index=Enemies.Count+1,Kind=kind switch {"patrol"=>Enemy.Patrol,"scout"=>Enemy.Scout,_=>Enemy.Drone},Maze=true,Sleeps=sleeps,Reach=Hoshikawa.World.Room(at),Yard=Hoshikawa.World.Locks.Select(l=>l.Yard).FirstOrDefault(y=>Hoshikawa.World.InYard(y,p))};
+            var enemy=new Enemy {Game=this,Home=p,Position=p,Index=Enemies.Count+1,Kind=kind switch {"patrol"=>Enemy.Patrol,"scout"=>Enemy.Scout,_=>Enemy.Drone},Maze=true,Sleeps=sleeps,Reach=Hoshikawa.World.Room(at),Yard=Hoshikawa.World.Yards.FirstOrDefault(y=>Hoshikawa.World.InYard(y,p))};
             Enemies.Add(enemy);AddChild(enemy);
         }
         // The station's own, through the same rows and loop: Maze keeps them out of the day-one mission, and Yard is null, since no
@@ -91,11 +91,12 @@ public partial class Game : Node3D
             var enemy=new Enemy {Game=this,Home=p,Position=p,Index=Enemies.Count+1,Kind=kind switch {"patrol"=>Enemy.Patrol,"scout"=>Enemy.Scout,_=>Enemy.Drone},Maze=true,Sleeps=sleeps,Reach=Hoshikawa.World.Room(at)};
             Enemies.Add(enemy);AddChild(enemy);
         }
-        // And the station inside's, each on its floor, its reach its room's.
+        // And the station inside's, each on its floor, its reach its room's, the holding hall's guards its yard's.
         foreach(var (kind,floor,at,sleeps) in Hoshikawa.World.InsideRobots)
         {
             var p=Hoshikawa.World.StationPoint(at,floor)+Vector3.Up*(Hoshikawa.World.StationGround(at,floor)+.1f);
-            var enemy=new Enemy {Game=this,Home=p,Position=p,Index=Enemies.Count+1,Kind=kind switch {"patrol"=>Enemy.Patrol,"scout"=>Enemy.Scout,_=>Enemy.Drone},Maze=true,Sleeps=sleeps,Reach=Hoshikawa.World.StationReach(at,floor)};
+            var enemy=new Enemy {Game=this,Home=p,Position=p,Index=Enemies.Count+1,Kind=kind switch {"patrol"=>Enemy.Patrol,"scout"=>Enemy.Scout,_=>Enemy.Drone},Maze=true,Sleeps=sleeps,Reach=Hoshikawa.World.StationReach(at,floor),
+                Yard=Hoshikawa.World.Yards.FirstOrDefault(y=>Hoshikawa.World.InYard(y,p))};
             Enemies.Add(enemy);AddChild(enemy);
         }
         // Outside World, whose static meshes are baked: each save point's light over its well.
@@ -200,10 +201,9 @@ public partial class Game : Node3D
                 previousRegion=Region;Toast(Region.ToUpperInvariant(),seconds:3.5f);
             }
             if(Locked!=null&&(Locked.Dead||Locked.GlobalPosition.DistanceTo(Player.GlobalPosition)>22||!SameFloor(Locked)))Locked=null;
-            // Inside, the Starwells she reaches move the objective on, and the platform route ends, for now, at the underpass stair's bars, once
-            // the objective has come to them: the grand stair is open before the main doors are.
-            if(InsideStation&&SavePointHere is var here and >=0)Reached.Add(Hoshikawa.World.SavePoints[here].Place);
-            if(!barred&&StationStage==3&&Player.GlobalPosition.DistanceTo(Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassBars,Hoshikawa.World.F1))<4){barred=true;Toast("TO BE CONTINUED",seconds:6);}
+            // Inside, the places she reaches move the objective on, and the station ends, for now, at the freight train once the lever has
+            // brought it in.
+            StationProgress();
             Traps(dt);Cull();
             if(Locked!=null)
             {var to=Locked.GlobalPosition-Player.GlobalPosition;CameraYaw=Mathf.LerpAngle(CameraYaw,Mathf.Atan2(-to.X,-to.Z),dt*3.8f);}
@@ -252,7 +252,7 @@ public partial class Game : Node3D
     public void Die(){Mode=GameMode.Defeated;Input.MouseMode=Input.MouseModeEnum.Visible;Hud.RefreshMenu();}
     public void Retry()
     {
-        ExitRoom();Player.Visible=true;Player.Respawn();ShowStation(InsideStation);Locked=null;danger=0;Regroup();Arm();
+        ExitRoom();Player.Visible=true;Player.Respawn();ShowStation(InsideStation);Locked=null;danger=0;Regroup();Arm();ResetStation(true);
         CameraYaw=0;ArrivalLift=0;ArrivalPitch=0;FreezeAnimations(false);Start();
         // The checkpoint's first visible frame follows her at once, and the region it stands in is already the one the frame reads, so the
         // checkpoint's toast is not replaced by a region change from wherever she fell.
@@ -261,15 +261,15 @@ public partial class Game : Node3D
     }
     public void Restart()
     {
-        QuestStage=Quest.Renji;Heard.Clear();Log.Clear();barred=false;Reached.Clear();foreach(var e in Enemies)e.Reset();
-        opening?.Kill();Opened.Clear();Cleared.Clear();RestedAt=0;foreach(var s in World.Parts.Where(p=>p.Shortcut))s.Swing(s.Closed);World.ClearRockfall(false);
+        QuestStage=Quest.Renji;Heard.Clear();Log.Clear();Reached.Clear();foreach(var e in Enemies)e.Reset();
+        opening?.Kill();Opened.Clear();Cleared.Clear();RestedAt=0;foreach(var s in World.Parts.Where(p=>p.Shortcut))s.Swing(s.Closed);ResetStation(false);World.ClearRockfall(false);
         foreach(var pickup in World.Pickups)pickup.Node.Visible=true;Player.Inventory.Reset();
         Player.Growth.Reset();
         Retry();PlaceCast();Opening();
     }
     // Recovering at the village or resting at the save point sends every robot home and brings back the scouts and drones Mio shut down;
     // the patrols stay down, because the mission counts them.
-    private void Regroup(){foreach(var e in Enemies)if(!e.Dead||e.Kind!=Enemy.Patrol)e.Reset();}
+    private void Regroup(){foreach(var e in Enemies)if(!e.Gone&&(!e.Dead||e.Kind!=Enemy.Patrol))e.Reset();}
     // On its own floor: the station's floors share their x and z.
     private int SavePointHere
     {
@@ -285,7 +285,7 @@ public partial class Game : Node3D
     public void Rest()
     {
         int at=SavePointHere;if(at>=0)RestedAt=at;
-        Player.Rest();Regroup();Arm();Sound("heal");
+        Player.Rest();Regroup();Arm();ResetStation(true);Sound("heal");
         Mode=GameMode.Rest;Input.MouseMode=Input.MouseModeEnum.Visible;FreezeAnimations(true);Hud.RefreshMenu();
     }
     public void LeaveRest()=>SetPaused(false);
@@ -339,7 +339,7 @@ public partial class Game : Node3D
         if(AtSavePoint)return (Hud.StardustIcon,T(Hoshikawa.World.SavePointName).ToUpperInvariant());
         if(AtHome)return ("",T("DOOR"));
         if(DoorHere() is {} door)return (door.Icon,T(door.Label).ToUpperInvariant());
-        if(ShortcutHere() is {} part)return ("ladder",T(part.Kind.ToUpperInvariant()));
+        if(ShortcutHere() is {} part)return (part.Kind=="lever"?"repair":"ladder",T(part.Kind.ToUpperInvariant()));
         if(StationExitHere() is {} exit)return ("",T(exit.Name));
         if(StationEntryHere() is {} entry)return ("",T(entry.Name));
         if(PickupHere() is {} pickup){var item=Items.Get(pickup.Item);return (item.Icon,T(item.Name).ToUpperInvariant());}
@@ -380,6 +380,7 @@ public partial class Game : Node3D
         }
         if(ShortcutHere() is {} shortcut)
         {
+            if(shortcut.Kind=="lever"){PullLever(shortcut);return;}
             // A door is unbarred from one side only.
             if(shortcut.OneWay&&shortcut.To.DistanceTo(Player.GlobalPosition)<shortcut.From.DistanceTo(Player.GlobalPosition)){Sound("guard");Toast("IT WILL NOT OPEN FROM THIS SIDE",seconds:3);return;}
             Opened.Add(shortcut.Name);opening=CreateTween();opening.TweenMethod(Callable.From<float>(shortcut.Swing),shortcut.Closed,shortcut.Open,1.8f).SetTrans(Tween.TransitionType.Bounce).SetEase(Tween.EaseType.Out);
@@ -432,7 +433,8 @@ public partial class Game : Node3D
         var r=World.Residents.MinBy(r=>r.Body.GlobalPosition.DistanceTo(Player.GlobalPosition));
         return r.Body.GlobalPosition.DistanceTo(Player.GlobalPosition)<3.1f?r:null;
     }
-    private World.Part? ShortcutHere()=>World.Parts.FirstOrDefault(s=>s.Shortcut&&!Opened.Contains(s.Name)&&(s.From.DistanceTo(Player.GlobalPosition)<2.2f||s.OneWay&&s.To.DistanceTo(Player.GlobalPosition)<2.2f));
+    // The rail gates are the lever's to open, and S4 is let down only once it is pulled.
+    private World.Part? ShortcutHere()=>World.Parts.FirstOrDefault(s=>s.Shortcut&&s.Kind!="rail"&&!Opened.Contains(s.Name)&&(s.Name!=Hoshikawa.World.CabinStairName||LeverPulled)&&(s.From.DistanceTo(Player.GlobalPosition)<2.2f||s.OneWay&&s.To.DistanceTo(Player.GlobalPosition)<2.2f));
     // E's door, from Beyond on: a portal, or the parcels door, locked until its key opens it and the way into the station after.
     private World.Door? DoorHere()=>QuestStage<Quest.Beyond?null:World.Doors.FirstOrDefault(d=>World.DoorPoint(d).DistanceTo(Player.GlobalPosition)<2.2f);
     private World.Pickup? PickupHere()=>World.Pickups.FirstOrDefault(p=>p.Node.Visible&&p.Node.GlobalPosition.DistanceTo(Player.GlobalPosition)<2.2f);

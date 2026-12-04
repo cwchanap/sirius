@@ -239,9 +239,10 @@ public static class IntegrationCheck
         Check(stationRobots.Length==17&&stationRobots.Count(e=>e.Kind==Enemy.Patrol)==3&&stationRobots.Count(e=>e.Kind==Enemy.Scout)==8&&stationRobots.Count(e=>e.Kind==Enemy.Drone)==6
             &&stationRobots.Count(e=>e.Asleep&&e.State=="ASLEEP")==4&&stationRobots.All(e=>e.Yard==null&&!g.Patrols.Contains(e)),
             "Hoshikawa Station holds 17 robots of its own, three patrols, eight scouts (four dormant) and six drones, none of them the day-one mission's and none shutting a lock-in gate");
-        Check(insideRobots.Length==63&&insideRobots.All(e=>e.Maze&&Hoshikawa.World.RegionAt(e.Home)==Hoshikawa.World.StationName)&&insideRobots.Count(e=>e.Kind==Enemy.Patrol)==11&&insideRobots.Count(e=>e.Kind==Enemy.Drone)==16&&insideRobots.Count(e=>e.Asleep&&e.State=="ASLEEP")==17
-            &&insideRobots.Count(e=>Hoshikawa.World.StationFloor(e.Home)==Hoshikawa.World.B1)==23&&insideRobots.Count(e=>Hoshikawa.World.StationFloor(e.Home)==Hoshikawa.World.F2)==7,
-            "Hoshikawa Station's legs 1 and 2 and its platform route hold 63 robots, eleven patrols, 36 scouts (17 of them dormant) and 16 drones, 23 of them on B1 and seven on 2F");
+        Check(insideRobots.Length==75&&insideRobots.All(e=>e.Maze&&Hoshikawa.World.RegionAt(e.Home)==Hoshikawa.World.StationName)&&insideRobots.Count(e=>e.Kind==Enemy.Patrol)==13&&insideRobots.Count(e=>e.Kind==Enemy.Drone)==21&&insideRobots.Count(e=>e.Asleep&&e.State=="ASLEEP")==18
+            &&insideRobots.Count(e=>Hoshikawa.World.StationFloor(e.Home)==Hoshikawa.World.B1)==24&&insideRobots.Count(e=>Hoshikawa.World.StationFloor(e.Home)==Hoshikawa.World.F2)==17
+            &&insideRobots.Count(e=>e.Yard=="Holding hall")==3&&insideRobots.Where(e=>e.Yard!=null).All(e=>e.Yard=="Holding hall"),
+            "Hoshikawa Station's inside holds 75 robots, thirteen patrols, 41 scouts (18 of them dormant) and 21 drones, 24 of them on B1 and 17 on 2F, three of them the holding hall's guards");
         // Far from Mio and culled, a dormant scout must already lie at its death clip's end, its hips well down, not stand in the clip's first frame.
         float Hips(Enemy e,bool rest){var skeleton=ActorVisual.Descendants(e.Model).OfType<Skeleton3D>().Single();int hip=skeleton.FindBone("Hips");
             return skeleton.ToGlobal((rest?skeleton.GetBoneGlobalRest(hip):skeleton.GetBoneGlobalPose(hip)).Origin).Y-e.GlobalPosition.Y;}
@@ -1090,8 +1091,8 @@ public static class IntegrationCheck
         Check(g.Interaction().Icon==Hud.StardustIcon&&g.GetNode<OmniLight3D>("Save point light Court").GlobalPosition.DistanceTo(new(courtWell.X,g.Player.GlobalPosition.Y,courtWell.Y))<1.5f,"the Court's well is Tunnel Mountain's first Starwell, lit");
         await Tap(Key.E);Check(g.Mode==GameMode.Rest&&g.RestedAt==2,"Mio rests at it");await Tap(Key.Escape);
         // The Bell ledge over the shrine terrace is out of reach from it until its stair is let down from the ledge.
-        var bellStair=g.World.Parts.Single(p=>p.Name=="Bell stair");bool Down(World.Part part)=>part.Body.Quaternion.AngleTo(new Quaternion(Vector3.Up,part.Yaw)*new Quaternion(part.Kind=="gate"?Vector3.Up:Vector3.Right,part.Open))<.01f;
-        bool Shut(World.Part part)=>part.Body.Quaternion.AngleTo(new Quaternion(Vector3.Up,part.Yaw)*new Quaternion(part.Kind=="gate"?Vector3.Up:Vector3.Right,part.Closed))<.01f;
+        var bellStair=g.World.Parts.Single(p=>p.Name=="Bell stair");bool Down(World.Part part)=>part.Body.Quaternion.AngleTo(new Quaternion(Vector3.Up,part.Yaw)*new Quaternion(part.Kind is "gate" or "rail"?Vector3.Up:Vector3.Right,part.Open))<.01f;
+        bool Shut(World.Part part)=>part.Body.Quaternion.AngleTo(new Quaternion(Vector3.Up,part.Yaw)*new Quaternion(part.Kind is "gate" or "rail"?Vector3.Up:Vector3.Right,part.Closed))<.01f;
         var bellFoot=new Vector2(bellStair.To.X,bellStair.To.Z);var bellBrow=new Vector2(bellStair.Body.Position.X,bellStair.Body.Position.Z);var bellLedge=bellBrow+(bellBrow-bellFoot).Normalized()*1.5f;
         await Walk((96,-152),(98,-144.5f),(96,-138),(96,-131),(bellFoot.X-.6f,bellFoot.Y+.6f));
         Check(g.Player.IsOnFloor()&&Math.Abs(g.Player.GlobalPosition.Y-14)<.4f&&!await Head(bellLedge,true,200)&&g.Player.GlobalPosition.Y<16&&g.Interaction().Icon!="ladder",$"up the stone steps to the shrine terrace, where the drawn-up Bell stair leaves the ledge out of reach {g.Player.GlobalPosition}");
@@ -2049,7 +2050,9 @@ public static class IntegrationCheck
         await Tap(Key.E);bool dark=g.Blackout>.9f;await Frames(8);
         Check(dark&&Standing(F1)&&!g.World.Visible&&g.Station.Visible&&g.Region==Hoshikawa.World.StationName&&g.Music.Current=="relay"
             &&g.Objective=="Open the station's main doors"&&g.ObjectivePosition==PartNamed("Main doors").From,$"E at the parcels door brings her in from black, the valley hidden behind her, to the station's parcels room under the relay road's music {Spot()}");
-        Check(Hoshikawa.World.StationSigns.All(s=>g.Station.GetNode<Node3D>("Signboard "+s.Text).GetChildren().OfType<Label3D>().Count(l=>l.Text==s.Text&&l.Visible)==2),"eight signboards hang along legs 1 and 2 in place of a minimap, lettered on both faces");
+        var signboards=g.Station.GetChildren().OfType<Node3D>().Where(n=>n.Name.ToString().StartsWith("Signboard ")).ToArray();
+        Check(signboards.Length==Hoshikawa.World.StationSigns.Length&&Hoshikawa.World.StationSigns.Length==9&&signboards.All(b=>b.GetChildren().OfType<Label3D>().Count(l=>l.Visible&&Hoshikawa.World.StationSigns.Any(s=>s.Text==l.Text))==2),
+            "nine signboards hang along the station's legs in place of a minimap, lettered on both faces");
         // The parcels counter, the second shortcut, is shut from the parcels room's side, and the parcels door leads back out.
         await Through((112,7),(107.4f,7));
         Check(g.Interaction()==("ladder",Localization.T("GATE")),"the parcels counter's gate stands shut in the parcels room's west wall");
@@ -2177,7 +2180,7 @@ public static class IntegrationCheck
         // hall's side. Up the grand stair to the Lobby's Starwell on 2F, whose staff stair down to platform 1 ends at S6, shut from its side;
         // round 2F's east half by the dormitory, the canteen, the south balcony and the catwalk, the departure board's cell on its ledge, and
         // over the footbridge, fallen in at its north end, down to platform 1; through the fifth old car past the fallen canopy to S6, opened
-        // from the platform, and over the staff crossing to Platform 2's Starwell, where the underpass stair's bars end leg 2 for now.
+        // from the platform, and over the staff crossing to Platform 2's Starwell, where the objective turns to the underpass stair.
         var s7=PartNamed("Department store door");var s6=PartNamed("Platform 1 shutter");
         int lobby=Array.FindIndex(Hoshikawa.World.SavePoints,s=>s.Place=="Lobby"),platform=Array.FindIndex(Hoshikawa.World.SavePoints,s=>s.Place=="Platform 2");
         Aside();Place(g.Player,Inside(66,-31.4f,F1));await Frames(5);
@@ -2214,18 +2217,13 @@ public static class IntegrationCheck
         Check(g.Opened.Contains(s6.Name)&&s6.Body.Position.DistanceTo(s6.Rest.Origin+Vector3.Up*s6.Open)<.01f,"from platform 1 S6 rolls up, the shortcut back to the Lobby's Starwell");
         await Through((98,34),(98,37.6f));
         await Through((110,39),(122,39),(127,40.5f),(127,47),(127,53.5f),(122,55),(122,60),(100,60),(64,60),(56,60),(30,57),(17,55));await Frames(5);
-        Check(Standing(F1)&&g.Interaction().Icon==Hud.StardustIcon&&g.Objective=="Take the underpass stair"&&g.ObjectivePosition==Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassBars,F1),
+        Check(Standing(F1)&&g.Interaction().Icon==Hud.StardustIcon&&g.Objective=="Take the underpass stair"&&g.ObjectivePosition==Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassMouth,F1),
             $"over the staff crossing and west along platform 2 to its Starwell, and the objective turns to the underpass stair {Spot()}");
         await Tap(Key.E);Check(g.Mode==GameMode.Rest&&g.RestedAt==platform,"Mio rests at Platform 2's Starwell");await Tap(Key.Escape);Aside();
         g.Player.Health=1;g.Player.Invulnerable=0;g.Player.Stun=0;g.Player.ReceiveHit(g.Enemies[0],false);felled=g.Mode==GameMode.Defeated;g.Retry();await Frames(5);
         Check(felled&&Standing(F1)&&Hoshikawa.World.StationFrame(g.Player.GlobalPosition).DistanceTo(Hoshikawa.World.PlatformWell-new Vector2(0,2))<.5f&&g.ToastTitle=="BACK AT THE STARWELL",
             $"a defeat brings her back to it, on the platform {Spot()}");Aside();
-        // Had she come up the grand stair before opening the main doors, the bars would wait for them, as the objective does.
-        g.Opened.Remove("Main doors");await Through((30,60),(61,59.8f));await Frames(5);
-        Check(g.ToastTitle!="TO BE CONTINUED"&&g.Objective=="Open the station's main doors",$"with the main doors still shut the underpass stair's bars do not end it yet {Spot()}");
-        g.Opened.Add("Main doors");await Frames(5);
-        Check(g.ToastTitle=="TO BE CONTINUED"&&!await Head(StationPlan(new(61,55)),true,120),$"once they are open, at the underpass stair's bars leg 2 ends for now {Spot()}");
-        g.Reached.Remove("Lobby");Check(g.Objective=="Take the underpass stair"&&g.ObjectivePosition.DistanceTo(Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassBars,F1))<.1f,
+        g.Reached.Remove("Lobby");Check(g.Objective=="Take the underpass stair"&&g.ObjectivePosition.DistanceTo(Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassMouth,F1))<.1f,
             "and it still points to the underpass stair had she passed the Lobby's Starwell by");g.Reached.Add("Lobby");
         // The platform route: off platform 2's west end on to the track bed, which she cannot climb back out of, west along it past the old
         // trolley, the old line's gate S5 shut across it, and up platform 1's west ramp; round the west wing's rooms and the hotel into the
@@ -2252,6 +2250,127 @@ public static class IntegrationCheck
         await Through((40,41.3f),(43.2f,41.6f),(43.2f,44.4f),(58.8f,44.4f),(59.4f,43.2f),(59.4f,41.4f));await Frames(30);
         Check(Standing(F1)&&!await Head(StationPlan(new(59.4f,44.4f)),true,120),$"the east branch steps down into the derailed car at its west door, climbs it and drops out of its east door, too high to climb back {Spot()}");
         await Through((66,41.3f),(67.4f,39),(72,39),(76.4f,39),(77.5f,39));Check(Standing(F2),$"back up the footbridge stair {Spot()}");
+        // Leg 3, from Platform 2's Starwell. S3, S12 and S4 do not open from the concourse, the waiting room or the platform, the sides they
+        // are shortcuts back to.
+        var s3=PartNamed("Staff gate");var s11=PartNamed("Plank bridge");var staffDoor=PartNamed("Staff door");var s12=PartNamed("Staff stair door");
+        var s4=PartNamed(Hoshikawa.World.CabinStairName);var signalLever=PartNamed(Hoshikawa.World.LeverName);var cableDrum=PartNamed("Cable drum");
+        var railGates=g.World.Parts.Where(p=>p.Kind=="rail").ToArray();var hallGates=g.World.Parts.Where(p=>p.Yard=="Holding hall").ToArray();var guards=insideRobots.Where(e=>e.Yard=="Holding hall").ToArray();
+        var platformRobots=insideRobots.Where(e=>Hoshikawa.World.StationFloor(e.Home)==F1&&Hoshikawa.World.BossRoom.HasPoint(Hoshikawa.World.StationFrame(e.Home))).ToArray();
+        string RoomHere()=>Hoshikawa.World.StationRoomAt(Hoshikawa.World.StationFrame(g.Player.GlobalPosition),Hoshikawa.World.StationFloor(g.Player.GlobalPosition))?.Name??"";
+        foreach(var (shut,at,beyond) in new[]{(s3,new Vector2(82,24.2f),new Vector2(82,28.5f)),(s12,new Vector2(37.6f,20.5f),new Vector2(33.6f,20.5f))})
+        {
+            Place(g.Player,Inside(at.X,at.Y,F1));await Frames(5);
+            Check(Standing(F1)&&g.Interaction()==("ladder",Localization.T("GATE")),$"{shut.Name} stands shut {Spot()}");
+            g.Interact();Check(!g.Opened.Contains(shut.Name)&&g.ToastTitle=="IT WILL NOT OPEN FROM THIS SIDE"&&!await Head(StationPlan(beyond),true,120),$"and it will not open from the side it leads back to {Spot()}");
+        }
+        Place(g.Player,Inside(14.6f,59.5f,F1));await Frames(5);
+        Check(Standing(F1)&&g.Interaction().Label=="",$"S4, the signal cabin's stair, stands on end over the cabin's east door, out of reach from platform 2 {Spot()}");
+        // Down the underpass stair to the underpass, where the cable drum rolls up it at her along B1's floor.
+        Place(g.Player,Inside(17,55,F1));await Frames(5);
+        await Through((31,56.5f),(61,60.2f),(61,59.4f),(61,52.2f));await Frames(5);
+        Check(Standing(B1)&&RoomHere()=="Underpass"&&g.Objective=="Pull the signal cabin's lever"&&g.ObjectivePosition==Hoshikawa.World.StationPoint(Hoshikawa.World.LeverAt,F2),
+            $"down the underpass stair from platform 2 to the underpass, and the objective turns to the signal cabin's lever {Spot()}");
+        g.Player.Health=g.Player.MaxHealth;g.Player.Invulnerable=0;hp=g.Player.Health;astray=0;
+        await WalkTo(new(cableDrum.To.X,cableDrum.To.Z),false);
+        for(int i=0;i<400&&cableDrum.Body.Visible;i++){await Frames(1);if(g.Sprung.Contains(cableDrum.Name))astray=Math.Max(astray,Math.Abs(cableDrum.Body.GlobalPosition.Y-StationLevel(B1)));}
+        Check(g.Sprung.Contains(cableDrum.Name)&&!cableDrum.Body.Visible&&astray<.05f&&Math.Abs(hp-g.Player.Health-Enemy.StrikeDamage/growth.Scale("def"))<.01f,
+            $"the cable drum rolls up the underpass on B1's floor at her and strikes like a patrol ({hp-g.Player.Health:F0}, {astray:F2} m off the floor)");
+        g.Player.Invulnerable=1e9f;
+        // Up the paid side's stair to S3, the staff gate, which opens from the paid side: the shortcut back to the concourse.
+        await Through((60.5f,40),(60.5f,35.6f),(60.5f,29),(60.5f,27.4f));
+        Check(Standing(F1)&&RoomHere()=="Paid side",$"south along the underpass and up its stair to the paid side {Spot()}");
+        await Through((74,27.4f),(82,27.4f));Check(g.Interaction()==("ladder",Localization.T("GATE")),"S3, the staff gate, from the paid side");
+        g.Interact();await Frames(130);Check(g.Opened.Contains(s3.Name)&&Down(s3),"from the paid side S3 swings open");
+        await WalkTo(StationPlan(new(82,23)));Check(Standing(F1)&&RoomHere()=="Concourse",$"the shortcut back to the concourse {Spot()}");
+        // Up the west landing's stair to 2F's west half and along the staff corridor to its hole, whose plank, S11, will not cross from its
+        // east side, and which a running jump falls short over, down into the platform office.
+        await Through((82,27.4f),(74,31),(71.4f,31),(64,31),(58,30.5f));
+        Check(Standing(F2)&&RoomHere()=="Staff corridor",$"up the west landing's stair to 2F's staff corridor {Spot()}");
+        await Through((40,30.5f),(37.4f,29.4f));Check(g.Interaction()==("ladder",Localization.T("BRIDGE")),"the plank lies west across the corridor's hole");
+        g.Interact();Check(!g.Opened.Contains(s11.Name)&&g.ToastTitle=="IT WILL NOT OPEN FROM THIS SIDE","and it will not be pushed across from the east");
+        Place(g.Player,Inside(41,29.4f,F2));await Frames(5);g.CameraYaw=Mathf.Pi/2;Hold("run");Hold("forward");
+        for(int i=0;i<120&&Hoshikawa.World.StationFrame(g.Player.GlobalPosition).X>36.9f;i++)await Frames(1);
+        await Press("jump",2);float apex=0;for(int i=0;i<80;i++){await Frames(1);apex=Math.Max(apex,g.Player.GlobalPosition.Y-StationLevel(F2));}
+        Release("forward");Release("run");await Frames(10);
+        Check(apex>1&&Standing(F1)&&RoomHere()=="Platform office",$"the hole is too long for a running jump ({apex:F2} m up): she falls short, into the platform office below {Spot()}");
+        // Round by the back corridor into the holding hall, whose gates drop behind her until its three guards are shut down.
+        Place(g.Player,Inside(38,30.5f,F2));await Frames(5);
+        await Through((38,27.6f),(38,20),(38,8.5f),(35,8.5f));
+        Check(Standing(F2)&&hallGates.Length==2&&hallGates.All(Raised)&&guards.Length==3,$"down the back corridor to the holding hall, its gates raised over its two doors {Spot()}");
+        await WalkTo(StationPlan(new(31,8.5f)));await Frames(30);
+        Check(hallGates.All(Lowered)&&!await Head(StationPlan(new(37,8.5f)),true,120)&&!await Head(StationPlan(new(9.5f,16)),true,240)&&hallGates.All(Lowered),
+            $"stepping into the holding hall drops both its gates behind her, shutting her in with its guards {Spot()}");
+        foreach(var e in guards)e.Execute();await Frames(110);
+        Check(g.Cleared.Contains("Holding hall")&&hallGates.All(Raised),"once they are shut down its gates lift");
+        // Through lost and found, by Sota's brother's bag, and the dispatcher's office, whose rotten floor drops her into the platform office.
+        await Through((20,8),(9.5f,11),(9.5f,16),(9.5f,21));
+        Check(Standing(F2)&&RoomHere()=="Lost and found"&&Hoshikawa.World.StationRoomAt(Hoshikawa.World.BagAt,F2)?.Name=="Lost and found"&&g.Station.GetNodeOrNull<Node3D>("Sota's brother's bag")!=null,
+            $"through the hall's north door to lost and found, where Sota's brother's bag was left {Spot()}");
+        await Through((17,21.5f),(19.5f,21.5f));await WalkTo(StationPlan(new(21.8f,24)),false);await Frames(60);
+        Check(g.Sprung.Contains("Dispatcher's rotten floor")&&Standing(F1)&&RoomHere()=="Platform office",$"the dispatcher's rotten floor gives way under her, down to the platform office {Spot()}");
+        // West of the hole she pushes S11's plank across it, and from the plank raises the staff door, the way down the staff stair to S12.
+        Place(g.Player,Inside(19.5f,21.5f,F2));await Frames(5);
+        await Through((24.5f,21.5f),(25,27.5f),(25,30.5f),(21.6f,30.5f),(21.6f,29.4f));
+        Check(Standing(F2)&&RoomHere()=="Staff corridor"&&g.Interaction()==("ladder",Localization.T("BRIDGE")),$"out of the dispatcher's office to the plank, west of the hole {Spot()}");
+        g.Interact();await Frames(130);
+        Check(g.Opened.Contains(s11.Name)&&s11.Body.Position.DistanceTo(s11.Rest.Origin+Vector3.Right*s11.Open)<.01f,"pushed from the west, the plank slides across the hole, S11");
+        await Through((29,29.4f),(33.6f,29.6f));
+        Check(Standing(F2)&&g.Interaction()==("ladder",Localization.T("SHUTTER")),$"on the plank over the hole the staff door is within reach {Spot()}");
+        g.Interact();await Frames(130);Check(g.Opened.Contains(staffDoor.Name)&&staffDoor.Body.Position.DistanceTo(staffDoor.Rest.Origin+Vector3.Up*staffDoor.Open)<.01f,"and from the plank it rolls up");
+        await Through((34,28.6f),(34,27.6f),(34,22.4f),(34,21),(34.6f,20.5f));
+        Check(Standing(F1)&&g.Interaction()==("ladder",Localization.T("GATE")),$"down the staff stair to S12's door {Spot()}");
+        g.Interact();await Frames(130);Check(g.Opened.Contains(s12.Name)&&Down(s12),"which swings open from the stair's foot");
+        await Through((37.4f,20.5f),(37.4f,23));Check(Standing(F1)&&RoomHere()=="Waiting room",$"S12, the shortcut down to the waiting room, beside the arcade stair's head {Spot()}");
+        // Back up and west along the corridor to the west gallery, whose rotten plank she runs over before it gives way; walking, it drops her
+        // to the track bed.
+        await Through((37.4f,20.5f),(34.6f,20.5f),(34,21.2f),(34,27.6f),(34,29.4f),(25,29.4f),(10,30.5f),(4,30.5f),(4,33),(4,44));
+        Check(Standing(F2)&&RoomHere()=="West gallery",$"back over the plank and north on to the west gallery {Spot()}");
+        await WalkTo(StationPlan(new(4,51)));await Frames(70);
+        Check(g.Sprung.Contains("Gallery rotten plank")&&Standing(F2)&&!PartNamed("Gallery rotten plank").Body.Visible,$"at a run she is over the gallery's rotten plank before it drops away behind her {Spot()}");
+        g.Arm();Place(g.Player,Inside(4,46,F2));await Frames(5);await WalkTo(StationPlan(new(4,50)),false);await Frames(80);
+        Check(g.Player.IsOnFloor()&&Math.Abs(g.Player.GlobalPosition.Y-trackBed)<.3f,$"walking, she goes through it to the track bed below {Spot()}");
+        g.Arm();Place(g.Player,Inside(4,50.4f,F2));await Frames(5);
+        // The signal cabin: S4 stands on end in its east door until the lever is pulled.
+        await Through((4,54));Check(Standing(F2)&&RoomHere()=="Signal cabin",$"into the signal cabin over platform 2's west end {Spot()}");
+        await Through((6.6f,59.5f));
+        Check(g.Interaction().Label==""&&!await Head(StationPlan(new(10,59.5f)),true,90)&&Standing(F2),$"its east door is shut by S4, stood on end, which does not answer her yet {Spot()}");
+        await Through((3,57));Check(g.Interaction()==("repair",Localization.T("LEVER")),"the signal lever stands in its frame");
+        g.Interact();await Frames(40);
+        Check(g.LeverPulled&&Down(signalLever)&&g.ToastTitle=="THE DEPARTURE SIGNAL TURNS RED"&&g.World.SignalRed.Visible&&!g.World.SignalGreen.Visible
+            &&platformRobots.Length==3&&platformRobots.All(e=>e.Gone&&!e.Visible&&!g.Targetable(e))&&g.Objective=="Go to the freight train"&&g.ObjectivePosition==Hoshikawa.World.StationPoint(Hoshikawa.World.TrainEnd,F1),
+            "she pulls it: the departure signal turns red, platform 2's robots leave and the objective turns to the freight train");
+        for(int i=0;i<(int)(Hoshikawa.World.TrainTime*60)+120&&g.TrainShare<1;i++)await Frames(1);await Frames(2);
+        var train=g.World.Train;var head=Hoshikawa.World.TrainCars.Max(c=>c.X1);var last=Hoshikawa.World.TrainCars[^1];
+        var roof=g.GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(Hoshikawa.World.StationPoint((last.X0+last.X1)/2,Hoshikawa.World.TrainZ,F1)+Vector3.Up*4,Hoshikawa.World.StationPoint((last.X0+last.X1)/2,Hoshikawa.World.TrainZ,F1)+Vector3.Down*3,1));
+        Check(g.TrainShare==1&&train.Visible&&train.CollisionLayer==1&&train.Position.DistanceTo(Hoshikawa.World.TrainAt(1))<.01f&&head<124&&last.Name=="Car 11"&&last.X0>=15&&last.X1<=24
+            &&roof.Count>0&&roof["collider"].As<Node>()==train&&railGates.Length==3&&railGates.All(p=>g.Opened.Contains(p.Name)&&Down(p)),
+            $"the rail gates swing open and the freight train runs in on track 2 to stand at the signal, its head at x {head} short of the staff crossing and car 11 by the Starwell, solid");
+        // S4 now lets down from the cabin to platform 2; at car 11 the station ends, for now, once the main doors are open too.
+        await Through((6.6f,59.5f));Check(g.Interaction()==("ladder",Localization.T("STAIR")),"S4 answers her now");
+        g.Interact();await Frames(130);Check(g.Opened.Contains(s4.Name)&&Down(s4),"and lets down from the cabin's east door");
+        await Through((8,59.5f),(10,59.5f),(14.8f,59.5f),(16,59.5f));Check(Standing(F1)&&Hoshikawa.World.StationFrame(g.Player.GlobalPosition).Y>52,$"down S4 to platform 2 {Spot()}");
+        g.Opened.Remove("Main doors");await Through((20,54));await Frames(5);
+        Check(g.ToastTitle!="TO BE CONTINUED"&&g.Objective=="Open the station's main doors",$"with the main doors still shut the train does not end it yet {Spot()}");
+        g.Opened.Add("Main doors");await Frames(5);
+        Check(g.ToastTitle=="TO BE CONTINUED"&&g.Objective=="Go to the freight train",$"once they are open, at car 11 the station ends for now {Spot()}");
+        // A defeat, a rest and a way out and back in all keep what the lever did.
+        bool Kept()=>g.LeverPulled&&g.TrainShare==1&&g.World.Train.Visible&&g.World.Train.CollisionLayer==1&&g.World.Train.Position.DistanceTo(Hoshikawa.World.TrainAt(1))<.01f&&g.World.SignalRed.Visible
+            &&!g.World.SignalGreen.Visible&&platformRobots.All(e=>e.Gone&&!e.Visible)&&Down(s4)&&railGates.All(Down)&&new[]{s3,s11,staffDoor,s12,s4}.All(p=>g.Opened.Contains(p.Name));
+        g.Player.Health=1;g.Player.Invulnerable=0;g.Player.Stun=0;g.Player.ReceiveHit(g.Enemies[0],false);felled=g.Mode==GameMode.Defeated;g.Retry();await Frames(5);
+        Check(felled&&Standing(F1)&&g.RestedAt==platform&&Kept(),$"a defeat brings her back to Platform 2's Starwell, the train still in, the signal red, platform 2's robots gone and leg 3's shortcuts open {Spot()}");
+        Aside();await Tap(Key.E);Check(g.Mode==GameMode.Rest&&Kept(),"and so does a rest there");await Tap(Key.Escape);Aside();
+        var oldLine=Hoshikawa.World.StationExits.Single(e=>e.Name=="OLD LINE GATE");
+        await Through((12,54),(12,50));await Frames(20);
+        await Through((2,48),(-2,46.6f),(-9.2f,46.6f),(-9.2f,44.5f),(-12.8f,44.5f));
+        Check(Math.Abs(g.Player.GlobalPosition.Y-trackBed)<.3f&&g.Interaction()==("",Localization.T("OLD LINE GATE")),$"along the bed through S5, open now, which leads out {Spot()}");
+        g.Interact();await Frames(5);
+        Check(!g.InsideStation&&g.World.Visible&&!g.Station.Visible&&g.Player.IsOnFloor()&&new Vector2(g.Player.GlobalPosition.X,g.Player.GlobalPosition.Z).DistanceTo(oldLine.Out)<.5f&&g.Region==Hoshikawa.World.StationName,
+            $"through it she comes out on the old line, clear of its gate {g.Player.GlobalPosition}");
+        await WalkTo(oldLine.Door+(oldLine.Out-oldLine.Door).Normalized()*1.6f);
+        Check(g.Interaction()==("",Localization.T("OLD LINE GATE")),"from the old line the open gate leads back in");
+        await Tap(Key.E);await Frames(8);
+        Check(g.InsideStation&&g.Player.IsOnFloor()&&Math.Abs(g.Player.GlobalPosition.Y-trackBed)<.3f&&Hoshikawa.World.StationFrame(g.Player.GlobalPosition).DistanceTo(oldLine.Landing)<.5f&&Kept(),
+            $"and through it she is back on the track bed, the lever's work still standing {Spot()}");
         // Rested at the Machine room again for the rest of the run, a rest which stands the shelves up again.
         Place(g.Player,new(machineWell.X-2,StationLevel(B1)+.1f,machineWell.Y));await Frames(10);await Tap(Key.E);
         Check(g.Mode==GameMode.Rest&&g.RestedAt==machine&&north.Body.Visible&&!g.Sprung.Contains(north.Name),"back at the Machine room's Starwell, whose rest stands the store's shelves up again");await Tap(Key.Escape);Aside();
@@ -2286,6 +2405,9 @@ public static class IntegrationCheck
             &&sota.GlobalPosition.DistanceTo(sotaHome)<.01f&&renji.GlobalPosition.DistanceTo(new(-5.2f,renji.GlobalPosition.Y,11))<.01f&&g.Actor("Renji").Visual.Clip=="work"&&g.World.Rockfall.All(n=>n.Visible&&(n is not StaticBody3D b||b.CollisionLayer==1))&&g.World.RockfallSign.All(l=>l.Text==World.ClosedSign),
             "restart restores a fresh playable mission, Yui back at Mio's gate, Renji at his bench, Sota at home and the station road closed");chaser.SetPhysicsProcess(false);
         Check(g.World.StationDoorBar.Visible,"and the station's main doors are barred again outside");
+        Check(!g.LeverPulled&&Shut(signalLever)&&g.TrainShare==0&&!g.World.Train.Visible&&g.World.Train.CollisionLayer==0&&g.World.SignalGreen.Visible&&!g.World.SignalRed.Visible
+            &&platformRobots.All(e=>!e.Gone)&&!g.Cleared.Contains("Holding hall"),
+            "and the signal cabin's lever back, the freight train gone, the signal green, platform 2's robots back and the holding hall's guards to fight again");
         Check(g.Mode==GameMode.Dialogue&&g.Script.SequenceEqual(Prologue.Opening)&&g.Log.Count==1,"restarting the prologue replays its opening, with a fresh history");
         // Through the narration, the waking, out of the door and past Yui at the gate.
         void SkipOpening(){g.EndDialogue();g.EndDialogue();g.LeaveRoom();g.EndDialogue();}
@@ -2299,6 +2421,8 @@ public static class IntegrationCheck
             "restart draws the ladder up again, shuts S1, puts the pouches, the key and cells back and Mio's items back to what she set out with");
         Check(!g.Sprung.Contains(humpWagon.Name)&&humpWagon.Body.Visible&&humpWagon.Body.Position.DistanceTo(humpWagon.Rest.Origin)<.01f,
             "restart puts the station's wagon back at the head of its run too");
+        Check(s11.Body.Position.DistanceTo(s11.Rest.Origin)<.01f&&staffDoor.Body.Position.DistanceTo(staffDoor.Rest.Origin)<.01f&&new[]{s3,s12,s4}.Concat(railGates).All(Shut),
+            "and leg 3's doors shut again, the plank back on its side of the hole, S4 stood on end and the rail gates shut");
         Place(g.Player,new(lever.X,Hoshikawa.World.Height(lever.X,lever.Y)+.1f,lever.Y));await Frames(10);g.Interact();await Frames(20);
         g.Restart();SkipOpening();await Frames(100);
         Check(g.Opened.Count==0&&Turned(ladder.Closed)&&Shut(s1),"a restart while the ladder is still swinging down leaves it drawn up and S1 shut");
@@ -2340,7 +2464,7 @@ public static class IntegrationCheck
                 ("Head outside",17,340),("Speak to Renji at the workshop",17,340),("Clear the old relay road",17,340),("Restart the manual relay",17,340),("Return to Renji in Hoshikawa",17,340),
                 ("Get ready to set out ({0}/4)",17,340),("Mend Renji's telephone",17,340),("Bring Renji his telephone",17,340),("Go home and rest",17,340),("Meet the others at the rockfall",17,340),("Take the station road east",17,340),
                 ("Find the parcels key",17,340),("Reach the parcels door",17,340),("Open the station's main doors",17,340),("Climb the grand stair",17,340),
-                ("Cross to platform 2",17,340),("Take the underpass stair",17,340)};
+                ("Cross to platform 2",17,340),("Take the underpass stair",17,340),("Pull the signal cabin's lever",17,340),("Go to the freight train",17,340)};
             var overflow=tight.Where(t=>Width(t.Text,t.Size)>t.Room).Select(t=>t.Text).ToArray();
             Check(overflow.Length==0,$"{name}: every menu, control and panel string fits its fixed box {string.Join(" | ",overflow)}");
             var stats=Stats.All.Where(s=>Width(s.Short,17,serif)>120).Select(s=>s.Short).ToArray();
