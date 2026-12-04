@@ -34,41 +34,47 @@ public partial class World
     public static float Beyond(float x,float z)=>new Vector2(x-Mathf.Clamp(x,-HalfWidth,HalfWidth),z-Mathf.Clamp(z,NorthEdge,SouthEdge)).Length();
     // 1 over the south-west sea, 0 over the mountains: west of the play area south of the headland at the Hoshikawa's mouth, and south of it
     // west of the south-east headland, each coast wandering. The headlands' sea cliffs face it over 6 m beside the play area, easing to
-    // mountainsides further out, and rocky capes run out into it.
-    public static float Sea(float x,float z)=>Coast(x,z) is var sea&&sea>0?sea*(1-Cape(x,z)):0;
-    private static float Coast(float x,float z)
+    // mountainsides further out, and rocky capes stand in it.
+    public static float Sea(float x,float z)
     {
         float w=6+.4f*Math.Max(0,Beyond(x,z)-24);
         return Math.Max(x<-HalfWidth?Mathf.SmoothStep(-20-w,-20,z+6*Mathf.Sin(x*.05f)):0,z>SouthEdge?1-Mathf.SmoothStep(20,20+w,x+8*Mathf.Sin(z*.06f)):0);
     }
-    // How much of a cape (x, z) is: 1 on its spine at the root, less toward its tip, 0 clear of it.
-    public static float Cape(float x,float z)=>CapeAt(x,z).Share;
-    // That, and how high the cape nearest stands there over the water: Headland times its radius at its root, so a small cape is a low one, sinking to under half that at its tip.
-    private const float Headland=.6f;
-    private static (float Share,float Top) CapeAt(float x,float z)
+    // The sea and the strip of the play area beside it, 3 to 11 m wide, which is beach where it lies low: its width wanders, so the
+    // sand's edge does not run parallel to the play area's.
+    public static float Strand(float x,float z)=>Math.Max(Sea(x,z),Math.Max(Sea(x-7-3*Mathf.Sin(z*.13f)-1.5f*Mathf.Sin(z*.31f+1),z),Sea(x,z+7+3*Mathf.Sin(x*.11f+2)+1.5f*Mathf.Sin(x*.37f))));
+    // How much of a cape (x, z) is: 0 clear of it, 1 from the top of its flank in.
+    public static float Cape(float x,float z)=>Mathf.SmoothStep(0,Flank,CapeAt(x,z).In);
+    // A cape's flank is 3.2 m of rock rising over 2 m, steeper than Mio's floor limit and taller than her jump, so it is no more
+    // climbed than the cliffs; over that its top domes up to its crest.
+    private const float Flank=2,FlankRise=3.2f;
+    // How far inside the nearest cape's rim (x, z) lies, in metres, its share of the way from the flank's top to the spine, and the
+    // crest's height over the water there. A cape is a spine with a rim that wanders about its radius: it narrows and sinks toward
+    // its tip, and swells into a knoll and pinches into a saddle every 15 m along. Its rim keeps off the play area's edge, which
+    // rounds the corners where it would have been cut off there.
+    private static (float In,float Up,float Crest) CapeAt(float x,float z)
     {
-        if(x>-HalfWidth&&z<SouthEdge)return default;
-        var p=new Vector2(x,z);float clear=1,top=0;
-        foreach(var (a,b,r) in Capes)
+        float beyond=Beyond(x,z);if(beyond<=0)return default;
+        var p=new Vector2(x,z);(float In,float Up,float Crest) best=default;
+        for(int i=0;i<Capes.Length;i++)
         {
-            float t=Mathf.Clamp((p-a).Dot(b-a)/(b-a).LengthSquared(),0,1),narrow=r*(1-.45f*t)+2.5f*Mathf.Sin(x*.31f+z*.17f)*Mathf.Sin(x*.13f-z*.29f);
-            float c=(1-Mathf.SmoothStep(narrow-5,narrow,p.DistanceTo(a.Lerp(b,t))))*(1-.55f*t);clear*=1-c;if(c>0)top=Math.Max(top,Headland*r*(1-.55f*t));
+            var (a,b,r)=Capes[i];float length=a.DistanceTo(b),t=Mathf.Clamp((p-a).Dot(b-a)/(length*length),0,1),knoll=.5f+.5f*Mathf.Cos(t*length*.42f+i*2.1f);
+            float narrow=r*(1-.4f*t)*(.8f+.2f*knoll)+1.6f*Mathf.Sin(x*.31f+z*.17f)*Mathf.Sin(x*.13f-z*.29f)+.8f*Mathf.Sin(x*.57f-z*.43f+i),inside=narrow-p.DistanceTo(a.Lerp(b,t));
+            // The smooth lower of the two, rounding over 3 m where the rim meets the edge.
+            float gap=inside-beyond;inside=Math.Min(inside,beyond)-(Math.Abs(gap)<3?(3-Math.Abs(gap))*(3-Math.Abs(gap))/12:0);
+            if(inside>best.In)best=(inside,Mathf.Clamp((inside-Flank/2)/Math.Max(1,narrow-Flank/2),0,1),(3.6f+.2f*r)*(1-.35f*t)*(.75f+.25f*knoll));
         }
-        return (1-clear,top);
+        return best;
     }
-    // A cape's rock is uneven, not a mound drawn out: gullies run down its sides every 7 m or so and its top rolls by most of a metre,
-    // both smooth and wider than the 1 m ground can show, from under a metre over the water up.
-    private static float Rugged(float x,float z,float y,float cape,float top)
+    // A cape stands out of the beach and the seabed: its flank, then a dome up to its crest, which rolls by a third of a metre.
+    private static float Headland(float x,float z,float y,float inside,float up,float crest)
     {
-        float h=y-WaterLevel,share=Mathf.SmoothStep(.1f,.5f,cape);if(h<=0||share<=0)return y;
-        // A headland is flat-topped: the mountain's cliff is cut off at the cape's own height, its shoulder rounded over 2.5 m.
-        if(h>top-2.5f){h=top-2.5f+2.5f*MathF.Tanh((h-top+2.5f)/2.5f);y=WaterLevel+h;}
-        float gully=.5f+.5f*Mathf.Cos(2*(.37f*x+.29f*z+1.2f*Mathf.Sin(.13f*x-.21f*z)));
-        return y-share*Mathf.SmoothStep(.8f,3,h)*(1.1f*gully*gully*gully+.8f*Mathf.Sin(x*.23f+z*.11f)*Mathf.Sin(z*.19f-x*.07f));
+        float rise=Math.Max(0,WaterLevel+crest-y),flank=Math.Min(rise,FlankRise);
+        return y+flank*Mathf.SmoothStep(0,Flank,inside)+(rise-flank+.35f*Mathf.Sin(x*.23f+z*.11f)*Mathf.Sin(z*.19f-x*.07f))*(1-(1-up)*(1-up));
     }
-    // Rocky capes from the edge out into the sea, each a ridge narrowing and sinking from its root to its tip, so the coast does not
-    // follow the play area's edges and corner.
-    private static readonly (Vector2 Root,Vector2 Tip,float Radius)[] Capes={(new(-66,24),new(-92,36),10),(new(-66,60),new(-82,70),8),(new(-64,80),new(-92,104),11),(new(-20,82),new(-34,102),9)};
+    // Rocky capes in the sea off the beach, each a spine from its root to its tip, so the coast does not follow the play area's
+    // edges and corner.
+    private static readonly (Vector2 Root,Vector2 Tip,float Radius)[] Capes={(new(-75,28.2f),new(-94,37),10),(new(-72,63.8f),new(-88,73.8f),7),(new(-73.1f,87.8f),new(-92,104),11),(new(-25.6f,90),new(-37.4f,107),9)};
     // Outside the play area the ground carries on from its nearest edge point: up a cliff into the mountains, down a beach under the sea,
     // or, along a river's course, through its gorge, whose floor eases over 6 m from the edge's own river bed to 80 cm under the course's
     // level, falls included. In the sea a gorge only ever deepens the seabed. Under the mountains the ground eases over the first 12 m
@@ -77,11 +83,11 @@ public partial class World
     // into a trench before the cliff.
     private static float Outside(float x,float z)
     {
-        var (cape,top)=CapeAt(x,z);float cx=Mathf.Clamp(x,-HalfWidth,HalfWidth),cz=Mathf.Clamp(z,NorthEdge,SouthEdge),d=new Vector2(x-cx,z-cz).Length(),sea=Coast(x,z)*(1-cape),edge=EdgeHeight(cx,cz);
+        var (cape,up,crest)=CapeAt(x,z);float cx=Mathf.Clamp(x,-HalfWidth,HalfWidth),cz=Mathf.Clamp(z,NorthEdge,SouthEdge),d=new Vector2(x-cx,z-cz).Length(),sea=Sea(x,z),edge=EdgeHeight(cx,cz);
         // The beach starts down to the sea up to 6 m out from the edge, so the coast wanders instead of following it.
         float shore=3+3*Mathf.Sin(x*.07f+z*.05f)*Mathf.Sin(x*.031f-z*.083f);
-        float y=Mathf.Lerp(edge,Mathf.Lerp(Mathf.Lerp(3.5f,edge,Mathf.SmoothStep(5,10,edge)),edge,sea),Mathf.SmoothStep(0,12,d))+(1-sea)*Mountain(x,z,d+5*cape*Mathf.SmoothStep(0,3,d))-sea*(3*Mathf.SmoothStep(shore,shore+8,d)+.08f*Math.Max(0,d-shore-8));
-        if(cape>0)y=Rugged(x,z,y,cape,top);
+        float y=Mathf.Lerp(edge,Mathf.Lerp(Mathf.Lerp(3.5f,edge,Mathf.SmoothStep(5,10,edge)),edge,sea),Mathf.SmoothStep(0,12,d))+(1-sea)*Mountain(x,z,d)-sea*(3*Mathf.SmoothStep(shore,shore+8,d)+.08f*Math.Max(0,d-shore-8));
+        if(cape>0)y=Headland(x,z,y,cape,up,crest);
         foreach(var (_,course) in Rivers)
         {
             var (gap,level,_,from,smooth,soft)=Along(course,x,z);

@@ -93,7 +93,7 @@ public partial class World
         }
         // Dune grass where the turf meets the sand.
         var dunes=new List<(Vector3 P,float H)>();
-        bool Dune(Vector2 q)=>Math.Max(Sea(q.X-6,q.Y),Sea(q.X,q.Y+6))>.5f&&Shore(q.X,q.Y)>1&&Shore(q.X,q.Y)<2.8f&&Level(q);
+        bool Dune(Vector2 q)=>Strand(q.X,q.Y)>.5f&&Shore(q.X,q.Y)>1&&Shore(q.X,q.Y)<2.8f&&Level(q);
         for(int i=0;i<3600;i++)
         {
             var q=i%2==0?new Vector2(r.RandfRange(-80,-56),r.RandfRange(-24,96)):new Vector2(r.RandfRange(-80,24),r.RandfRange(70,96));float h=r.RandfRange(.24f,.42f);
@@ -122,18 +122,19 @@ public partial class World
         // built: sunk half into the face, a few to a stretch, they break its flat run and its brow's line.
         var built=ActorVisual.Descendants(this).OfType<MeshInstance3D>().Where(m=>m.Mesh is BoxMesh or CylinderMesh or SphereMesh||m.Mesh.ResourcePath.StartsWith("res://assets/models/")&&!m.Mesh.ResourcePath.Contains("/props/"))
             .Select(m=>(m.GlobalTransform*m.GetAabb()).Grow(1.5f)).Concat(Parts.SelectMany(t=>new[]{new Aabb(t.From,Vector3.Zero).Grow(5),new Aabb(t.To,Vector3.Zero).Grow(5)})).ToArray();
-        var rocks=new List<(Transform3D At,int Kind)>();
+        var rocks=new List<Transform3D>();
+        Transform3D Lodged(Basis basis,Vector3 centre)=>new(basis,centre-basis*new Vector3(0,StoneTall/2,0));
         foreach(var (p,n) in faces)
         {
             float k=r.Randf(),a=r.Randf(),b=r.Randf(),c=r.Randf(),e=r.Randf(),more=r.Randf();if(k>.08f)continue;
             float off=InPlay(p.X,p.Z)?(p.Z<RelaySouth-4&&p.Z>RelayNorth+4?Carve(p.X,p.Z).Edge:0):Math.Min(Beyond(p.X,p.Z),Carved(p.X,p.Z)?Carve(p.X,p.Z).Maze:99);
             float size=.7f+1.5f*a*a,low=p.Y;for(int i=0;i<8;i++){var d=Vector2.FromAngle(i*Mathf.Tau/8)*3;low=Math.Min(low,Height(p.X+d.X,p.Z+d.Y));}
             var at=p-n*size*.5f;if(off<1.5f||p.Y-low<2+size||Cape(p.X,p.Z)>0||built.Any(box=>box.HasPoint(at)))continue;
-            rocks.Add((new Transform3D(Basis.FromEuler(new(b*Mathf.Tau,c*Mathf.Tau,e*Mathf.Tau)).Scaled(new Vector3(1,.75f+.7f*e,1)*size),at),(int)(k*10000)%CragKinds));
+            rocks.Add(Lodged(Basis.FromEuler(new(b*Mathf.Tau,c*Mathf.Tau,e*Mathf.Tau)).Scaled(new Vector3(1,.75f+.7f*e,1)*size*1.7f),at));
             // Nearly half have a smaller one beside them along the face.
             var along=n.Cross(Vector3.Up);if(more>.45f||along.Length()<.2f)continue;
             var by=p+along.Normalized()*(size*(more<.22f?1.1f:-1.1f));by.Y=Height(by.X,by.Z);float small=size*(.45f+.3f*c);
-            if(by.Y-low>=2+small)rocks.Add((new Transform3D(Basis.FromEuler(new(c*Mathf.Tau,e*Mathf.Tau,b*Mathf.Tau)).Scaled(new Vector3(1,.8f+.5f*b,1)*small),by-n*small*.5f),(int)(more*10000)%CragKinds));
+            if(by.Y-low>=2+small)rocks.Add(Lodged(Basis.FromEuler(new(c*Mathf.Tau,e*Mathf.Tau,b*Mathf.Tau)).Scaled(new Vector3(1,.8f+.5f*b,1)*small*1.7f),by-n*small*.5f));
         }
         // Round each cape boulders lie tumbled at its foot, on the sand and out into 2.5 m of water, each resting on the bed with its
         // top over the water, and four more trail off its tip as a reef: the Tripo boulder in the cliffs' own stone (Stone()), each
@@ -148,11 +149,13 @@ public partial class World
         foreach(var (root,tip,radius) in Capes)
         {
             var along=(tip-root).Normalized();var across=along.Orthogonal();float length=(tip-root).Length();
-            for(int i=0;i<150;i++)
+            for(int i=0;i<260;i++)
             {
-                var q=root+along*surf.RandfRange(0,length+8)+across*surf.RandfRange(-radius-6,radius+6);float a=surf.Randf(),squash=surf.RandfRange(.8f,1.25f),yaw=surf.Randf()*Mathf.Tau,lean=surf.RandfRange(-.25f,.25f);
-                float over=Height(q.X,q.Y)-WaterLevel;if(over>.7f||over<-2.5f||Cape(q.X,q.Y)>.3f||!Enumerable.Range(0,8).Any(k=>Vector2.FromAngle(k*Mathf.Tau/8)*3 is var d&&Cape(q.X+d.X,q.Y+d.Y)>.3f))continue;
-                Awash(q,.7f+2.6f*a*a,squash,yaw,lean);
+                var q=root+along*surf.RandfRange(-radius-6,length+8)+across*surf.RandfRange(-radius-6,radius+6);float a=surf.Randf(),squash=surf.RandfRange(.8f,1.25f),yaw=surf.Randf()*Mathf.Tau,lean=surf.RandfRange(-.25f,.25f);
+                // At the flank's foot, small and large; one in six lies against the flank itself, large, breaking its line.
+                float over=Height(q.X,q.Y)-WaterLevel,cape=Cape(q.X,q.Y);bool against=cape>0&&cape<.6f&&i%6==0;
+                if(!against&&(cape>0||over>.9f||over<-2.5f||!Enumerable.Range(0,8).Any(k=>Vector2.FromAngle(k*Mathf.Tau/8)*2.5f is var d&&Cape(q.X+d.X,q.Y+d.Y)>0)))continue;
+                Awash(q,against?2.2f+1.6f*a:.6f+2.6f*a*a,squash,yaw,lean);
             }
             float off=0;while(off<12&&Height((tip+along*off).X,(tip+along*off).Y)>WaterLevel-.5f)off++;
             for(int i=0;i<4;i++)Awash(tip+along*(off+1+2.6f*i)+across*surf.RandfRange(-3,3),4.6f-.8f*i+surf.RandfRange(-.4f,.4f),surf.RandfRange(.9f,1.3f),surf.Randf()*Mathf.Tau,surf.RandfRange(-.2f,.2f));
@@ -161,16 +164,16 @@ public partial class World
         foreach(var cell in tumbled.GroupBy(t=>(Mathf.FloorToInt(t.Origin.X/64),Mathf.FloorToInt(t.Origin.Z/64))))
         {
             var list=cell.ToList();var origin=new Vector3(cell.Key.Item1*64+32,WaterLevel,cell.Key.Item2*64+32);
-            var many=new MultiMesh{TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,Mesh=Stone(),InstanceCount=list.Count};
+            var many=new MultiMesh{TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,Mesh=Stone(true),InstanceCount=list.Count};
             for(int i=0;i<list.Count;i++)many.SetInstanceTransform(i,new Transform3D(list[i].Basis,list[i].Origin-origin));
             rocksAwash.AddChild(new MultiMeshInstance3D{Name=$"Rocks awash {cell.Key}",Multimesh=many,Position=origin,VisibilityRangeEnd=150,VisibilityRangeEndMargin=10});
         }
         var crags=new Node3D{Name="Crags"};AddChild(crags);
-        foreach(var cell in rocks.GroupBy(t=>(t.Kind,Mathf.FloorToInt(t.At.Origin.X/64),Mathf.FloorToInt(t.At.Origin.Z/64))))
+        foreach(var cell in rocks.GroupBy(t=>(Mathf.FloorToInt(t.Origin.X/64),Mathf.FloorToInt(t.Origin.Z/64))))
         {
-            var list=cell.ToList();var origin=new Vector3(cell.Key.Item2*64+32,list.Average(t=>t.At.Origin.Y),cell.Key.Item3*64+32);
-            var many=new MultiMesh{TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,Mesh=Crag(cell.Key.Kind),InstanceCount=list.Count};
-            for(int i=0;i<list.Count;i++)many.SetInstanceTransform(i,new Transform3D(list[i].At.Basis,list[i].At.Origin-origin));
+            var list=cell.ToList();var origin=new Vector3(cell.Key.Item1*64+32,list.Average(t=>t.Origin.Y),cell.Key.Item2*64+32);
+            var many=new MultiMesh{TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,Mesh=Stone(false),InstanceCount=list.Count};
+            for(int i=0;i<list.Count;i++)many.SetInstanceTransform(i,new Transform3D(list[i].Basis,list[i].Origin-origin));
             crags.AddChild(new MultiMeshInstance3D{Name=$"Crags {cell.Key}",Multimesh=many,Position=origin,VisibilityRangeEnd=150,VisibilityRangeEndMargin=10});
         }
         Stand("Wild shrubs",bushes,90);Stand("Woods",woods,170,false);
@@ -228,10 +231,10 @@ public partial class World
     // clear of the roads (UV2), no cliff's foot, beach or wood (colour), so the cliff's rock runs on across it.
     // The Tripo boulder's shape, a metre across with its flat base at its origin, in the ground's own material as sea rock (colour
     // alpha 0), so the rocks at a cape's foot are the cape's own stone.
-    private const float StoneTall=.76f;private ArrayMesh? stoneMesh;
-    private ArrayMesh Stone()
+    private const float StoneTall=.76f;private readonly ArrayMesh?[] stoneMeshes=new ArrayMesh?[2];
+    private ArrayMesh Stone(bool cape)
     {
-        if(stoneMesh is {} made)return made;
+        if(stoneMeshes[cape?1:0] is {} made)return made;
         var scene=GD.Load<PackedScene>("res://assets/models/boulder.glb").Instantiate<Node3D>();var source=ActorVisual.Descendants(scene).OfType<MeshInstance3D>().Single();
         var to=Transform3D.Identity;for(Node node=source;node is Node3D d;node=node.GetParent())to=d.Transform*to;
         var from=source.Mesh.SurfaceGetArrays(0);var v=((Vector3[])from[(int)Godot.Mesh.ArrayType.Vertex]).Select(q=>to*q).ToArray();
@@ -240,33 +243,16 @@ public partial class World
         var arrays=new Godot.Collections.Array();arrays.Resize((int)Godot.Mesh.ArrayType.Max);
         arrays[(int)Godot.Mesh.ArrayType.Vertex]=v.Select(q=>(q-foot)/wide).ToArray();arrays[(int)Godot.Mesh.ArrayType.Normal]=n;arrays[(int)Godot.Mesh.ArrayType.Index]=from[(int)Godot.Mesh.ArrayType.Index];
         arrays[(int)Godot.Mesh.ArrayType.TexUV]=Enumerable.Repeat(Vector2.One,v.Length).ToArray();arrays[(int)Godot.Mesh.ArrayType.TexUV2]=Enumerable.Repeat(new Vector2(9,9),v.Length).ToArray();
-        arrays[(int)Godot.Mesh.ArrayType.Color]=Enumerable.Repeat(new Color(0,1,1,0),v.Length).ToArray();
+        arrays[(int)Godot.Mesh.ArrayType.Color]=Enumerable.Repeat(new Color(0,1,1,cape?0:1),v.Length).ToArray();
+        // The crags, two thousand of them and none within reach, take the coarsest of the mesh's levels of detail over 500 triangles.
+        if(!cape)
+        {
+            var coarse=new ImporterMesh();coarse.AddSurface(Godot.Mesh.PrimitiveType.Triangles,arrays);coarse.GenerateLods(60,25,new Godot.Collections.Array());
+            var levels=Enumerable.Range(0,coarse.GetSurfaceLodCount(0)).Select(i=>coarse.GetSurfaceLodIndices(0,i)).Where(i=>i.Length>=1500).ToArray();
+            if(levels.Length>0)arrays[(int)Godot.Mesh.ArrayType.Index]=levels.MinBy(i=>i.Length)!;
+        }
         var mesh=new ArrayMesh();mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles,arrays);mesh.SurfaceSetMaterial(0,groundMaterial);
-        return stoneMesh=mesh;
-    }
-    private const int CragKinds=5;private readonly ArrayMesh?[] cragMeshes=new ArrayMesh?[CragKinds];
-    private ArrayMesh Crag(int kind)
-    {
-        if(cragMeshes[kind] is {} made)return made;
-        var look=new RandomNumberGenerator{Seed=9031+(ulong)kind};float g=(1+Mathf.Sqrt(5))/2;
-        var v=new Vector3[]{new(-1,g,0),new(1,g,0),new(-1,-g,0),new(1,-g,0),new(0,-1,g),new(0,1,g),new(0,-1,-g),new(0,1,-g),new(g,0,-1),new(g,0,1),new(-g,0,-1),new(-g,0,1)}.Select(q=>q.Normalized()).ToArray();
-        int[] f={0,11,5,0,5,1,0,1,7,0,7,10,0,10,11,1,5,9,5,11,4,11,10,2,10,7,6,7,1,8,3,9,4,3,4,2,3,2,6,3,6,8,3,8,9,4,9,5,2,4,11,6,2,10,8,6,7,9,8,1};
-        var cuts=Enumerable.Range(0,7).Select(_=>(N:new Vector3(look.Randfn(),look.Randfn()*.7f,look.Randfn()).Normalized(),D:look.RandfRange(.45f,.8f))).ToArray();
-        Vector3 wave=new(look.RandfRange(0,6),look.RandfRange(0,6),look.RandfRange(0,6));
-        Vector3 Shape(Vector3 q)
-        {
-            q*=1+.14f*Mathf.Sin(q.X*4+wave.X)*Mathf.Sin(q.Y*3.3f+wave.Y)+.1f*Mathf.Sin(q.Z*5+wave.Z);
-            foreach(var (n,d) in cuts)if(q.Dot(n)>d)q-=n*(q.Dot(n)-d);
-            return q;
-        }
-        var st=new SurfaceTool();st.Begin(Godot.Mesh.PrimitiveType.Triangles);
-        void T(Vector3 a,Vector3 b,Vector3 c)
-        {
-            (a,b,c)=(Shape(a),Shape(b),Shape(c));var n=(b-a).Cross(c-a);if(n.Dot(a+b+c)>0){(b,c)=(c,b);n=-n;}
-            foreach(var q in new[]{a,b,c}){st.SetNormal((q.Normalized()-n.Normalized()).Normalized());st.SetUV(Vector2.One);st.SetUV2(new(9,9));st.SetColor(new(0,1,1,1));st.AddVertex(q);}
-        }
-        for(int i=0;i<f.Length;i+=3){Vector3 a=v[f[i]],b=v[f[i+1]],c=v[f[i+2]],ab=(a+b).Normalized(),bc=(b+c).Normalized(),ca=(c+a).Normalized();T(a,ab,ca);T(b,bc,ab);T(c,ca,bc);T(ab,bc,ca);}
-        var mesh=st.Commit();mesh.SurfaceSetMaterial(0,groundMaterial);return cragMeshes[kind]=mesh;
+        return stoneMeshes[cape?1:0]=mesh;
     }
     // A tree for the woods behind the first trees and on the far mountains, of a few faces with rounded normals: a cedar's stacked cones,
     // or a broadleaf crown of three lumps over a short trunk, each darker underneath.

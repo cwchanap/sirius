@@ -426,10 +426,10 @@ public partial class World : Node3D
             // face over its first two cells, and lays the rock, its scree and the rough turf beside it by that.
             int s=step==1||Rim(p)?1:step;float cliff=Cliff(p,s),near=cliff;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)near=Math.Max(near,Cliff(p+new Vector2I(i,j)*s,s));
             // Its colour's red is whether ground within two cells stands well over it: a cliff's foot, where scree lies, and not its brow.
-            // Its green is 0 on the beach, the ground by the sea (and within 6 m of its edge of the play area) under 1.2 m over the water, running
+            // Its green is 0 on the beach, the ground by the sea (World.Strand()) under 1.2 m over the water, running
             // out by 2 m, and 1 elsewhere, as a mesh without colours reads. Its blue is 0 in the woods nobody walks and its alpha 0 on a cape.
             float rise=0;for(int i=-2;i<3;i++)for(int j=-2;j<3;j++)rise=Math.Max(rise,H(p+new Vector2I(i,j)*s)-H(p));
-            at[p]=k=v.Count;v.Add(new(x,H(p),z));n.Add(normal);uv.Add(new(cliff,near));under.Add(new(Math.Clamp(rise/(1.2f*s),0,1),1-Math.Max(Sea(x,z),Math.Max(Sea(x-6,z),Sea(x,z+6)))*(1-Mathf.SmoothStep(1.2f,2,H(p)-WaterLevel)),1-Forest(x,z),1-Cape(x,z)));
+            at[p]=k=v.Count;v.Add(new(x,H(p),z));n.Add(normal);uv.Add(new(cliff,near));under.Add(new(Math.Clamp(rise/(1.2f*s),0,1),1-Strand(x,z)*(1-Mathf.SmoothStep(1.2f,2,H(p)-WaterLevel)),1-Forest(x,z),1-Cape(x,z)));
             shore.Add(new(Shore(x,z),InPlay(x,z)?Math.Min(RoadGap(x,z),PathGap(x,z)):x>HalfWidth?RoadGap(x,z):9));return k;
         }
         // Wound clockwise seen from above, the terrain's front.
