@@ -32,6 +32,8 @@ public partial class Enemy : CharacterBody3D
     public float MaxHealth=>Kind.Health;
     public float Health, Posture;
     public bool Dead=>Health<=0;
+    // Called away, as platform 2's robots are once the freight train is coming: out of play, hidden and unsimulated until a restart.
+    public bool Gone {get;private set;}
     public bool Broken=>broken>0&&!Dead;
     public bool Stunned=>stunned>0&&!Dead;
     public bool Staggered=>stagger>0&&!Dead;
@@ -209,9 +211,10 @@ public partial class Enemy : CharacterBody3D
         }
         Game.FloatingNumber(GlobalPosition+Vector3.Up*2,"DISABLED",World.Jade);Game.OnEnemyDefeated(this);
     }
+    public void Leave(){Gone=true;Health=0;State="GONE";marker.Text="";ShowBadge("");CollisionLayer=0;CollisionMask=0;Visible=false;ProcessMode=ProcessModeEnum.Disabled;}
     public void Reset()
     {
-        GlobalPosition=Home+Vector3.Up*.15f;Velocity=Vector3.Zero;Health=MaxHealth;Posture=0;broken=attackTimer=recovery=stagger=stunned=0;
+        Gone=false;GlobalPosition=Home+Vector3.Up*.15f;Velocity=Vector3.Zero;Health=MaxHealth;Posture=0;broken=attackTimer=recovery=stagger=stunned=0;
         attacking=struck=false;swings=0;CollisionLayer=4;CollisionMask=1|2|4;State="PATROL";marker.Text="";ShowBadge("");Visual.Play("idle",1,true);
         if(Kind.Flies){fall?.Kill();knock?.Kill();Model.Position=Vector3.Up*Lift;Model.Rotation=Model.Rotation with {X=0};}
         Doze();

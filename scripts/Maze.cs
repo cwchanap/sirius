@@ -142,9 +142,14 @@ public partial class World
     // point on the trail it bars.
     public static readonly (string Yard,(Vector2 At,string Trail)[] Gates)[] Locks={
         ("Drying yard",new[]{(new Vector2(298.5f,-119.8f),"Bench 2"),(new Vector2(298.5f,-134.2f),"Bench 2")}),("Charcoal pits",new[]{(new Vector2(212.8f,-232.9f),"Pit path")})};
+    // Every lock-in yard, Tunnel Mountain's and the station's.
+    public static IEnumerable<string> Yards=>Locks.Select(l=>l.Yard).Concat(StationLocks.Select(l=>l.Yard));
     // Whether `p` stands in a lock-in yard, `past` metres beyond each of its gates: on its floor or within 2 m of it, at its level.
+    // The station's holding hall is a room on its floor instead, `past` metres in from its walls.
     public static bool InYard(string yard,Vector3 p,float past=0)
     {
+        if(StationLocks.FirstOrDefault(l=>l.Yard==yard) is {Yard:not null} room)
+            return InsideStation(p.X,p.Z)&&StationFloor(p)==room.Floor&&room.Area.Grow(-WallHalf-past).HasPoint(StationFrame(p));
         var t=MazeTrails.Single(t=>t.Name==yard);var (gap,level)=Near(t.Points,p.X,p.Z);if(gap>t.Half+2||Math.Abs(p.Y-level)>3)return false;
         var middle=new Vector2(t.Points[0].X+t.Points[^1].X,t.Points[0].Z+t.Points[^1].Z)/2;var at=new Vector2(p.X,p.Z);
         return Locks.Single(l=>l.Yard==yard).Gates.All(g=>(at-g.At).Dot((middle-g.At).Normalized())>past);
