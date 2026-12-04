@@ -16,6 +16,11 @@ public partial class World
     public static readonly Rect2I StationFine=new(372,-200,264,180);
     private static Rect2I[]? fineAreas;
     public static Rect2I[] FineAreas=>fineAreas??=new[]{Fine,MazeFine,StationFine};
+    // The station's paved and built ground, where nothing grows wild: the forecourt, the arcade, the depot, the freight yard, and the
+    // building with its platforms and lines. And the corridor the arrival's lifted camera looks down from the portal, kept clear of trees.
+    private static readonly Rect2[] StationPaved={new(436,-84,102,40),new(436,-40,102,13),new(534,-72,42,52),new(556,-162,74,56),new(428,-190,136,106)};
+    public static bool StationWild(float x,float z)=>!StationPaved.Any(p=>p.HasPoint(new(x,z)))&&!StationBlocked(x,z);
+    public static bool PortalSightline(float x,float z)=>x>=385&&x<=435&&z>=-155&&z<=-120;
     public static bool InStation(float x,float z)=>x>=StationWest&&x<=StationFine.End.X&&z>=StationFine.Position.Y&&z<StationFine.End.Y;
     // The freight warehouses stand on their drawn southern loading bank, 1.35 m over the yard, its south fence the yard's. A trail cannot
     // raise it: the yard's deeper floor wins Carve()'s blend over the same footprint. This named local Height() feature is that bank alone,
@@ -163,7 +168,7 @@ public partial class World
         // The south wing's foot, the drawn S1 way's first leg past the jammed mall stair: without it the gap between the forecourt, the
         // service road and the wing stood up as a 3-5 m ridge that Mio, running from the Starwell toward the key, climbed and wedged on.
         ("South wing walk",4,0,new Vector3[]{new(524,6,-80),new(558,6,-80)}),
-        ("Depot road",4,0,new Vector3[]{new(568,6,-36),new(582,6,-46),new(598,6,-64),new(612,6,-82),new(620,6,-96),new(624,6,-108)}),
+        ("Depot road",4,1,new Vector3[]{new(568,6,-36),new(582,6,-46),new(598,6,-64),new(612,6,-82),new(620,6,-96),new(624,6,-108)}),
         ("Freight yard south",10,0,new Vector3[]{new(568,6,-118),new(618,6,-118)}),("Freight yard",10,0,new Vector3[]{new(568,6,-132),new(618,6,-132)}),
         ("Freight yard north",10,0,new Vector3[]{new(568,6,-150),new(618,6,-150)}),("Freight yard east",4,0,new Vector3[]{new(624,6,-110),new(624,6,-158)}),
         ("Loading dock",3,0,new Vector3[]{new(561,6.25f,-124),new(561,6.25f,-154)}),
@@ -225,9 +230,18 @@ public partial class World
     {
         var r=new RandomNumberGenerator{Seed=8103};
         Vector3 Ground(float x,float z)=>new(x,Height(x,z),z);
-        void Pad(string name,Rect2 rect,Color color)=>Mesh(this,name,new PlaneMesh{Size=rect.Size},new(rect.GetCenter().X,Height(rect.GetCenter().X,rect.GetCenter().Y)+.03f,rect.GetCenter().Y),Mat(color));
+        // The station's floors wear the ground's own paintings (assets/art/terrain/), laid by world metres so each keeps its size and
+        // courses across every pad, in a tone of the floor's own: the painting's mean colour is divided out, as terrain.gdshader does.
+        StandardMaterial3D Laid(string art,Vector3 mean,float metres,Color tone)
+        {
+            var l=tone.SrgbToLinear();
+            return new(){AlbedoTexture=GD.Load<Texture2D>($"res://assets/art/terrain/{art}.png"),AlbedoColor=new Color(l.R/mean.X,l.G/mean.Y,l.B/mean.Z).LinearToSrgb(),Uv1Triplanar=true,Uv1WorldTriplanar=true,Uv1Scale=Vector3.One/metres,Roughness=.9f,CullMode=BaseMaterial3D.CullModeEnum.Disabled};
+        }
+        StandardMaterial3D Setts(string tone)=>Laid("paving",new(.356f,.286f,.224f),2.2f,new(tone));
+        StandardMaterial3D Ballast(string tone)=>Laid("gravel",new(.136f,.119f,.094f),2.5f,new(tone));
+        void Pad(string name,Rect2 rect,Material look)=>Mesh(this,name,new PlaneMesh{Size=rect.Size},new(rect.GetCenter().X,Height(rect.GetCenter().X,rect.GetCenter().Y)+.03f,rect.GetCenter().Y),look);
         // Match the terrain's cell diagonal so a metre-grid surface follows its rendered triangles, not just their corners.
-        MeshInstance3D Paving(string name,float x0,float x1,float z0,float z1,float step,Color color,float lift=.10f)
+        MeshInstance3D Paving(string name,float x0,float x1,float z0,float z1,float step,Material look,float lift=.10f)
         {
             int nx=Mathf.CeilToInt((x1-x0)/step),nz=Mathf.CeilToInt((z1-z0)/step);
             var v=new Vector3[(nx+1)*(nz+1)];var n=new Vector3[v.Length];var uv=new Vector2[v.Length];var idx=new List<int>();
@@ -237,7 +251,7 @@ public partial class World
             var arr=new Godot.Collections.Array();arr.Resize((int)Godot.Mesh.ArrayType.Max);
             arr[(int)Godot.Mesh.ArrayType.Vertex]=v;arr[(int)Godot.Mesh.ArrayType.Normal]=n;arr[(int)Godot.Mesh.ArrayType.TexUV]=uv;arr[(int)Godot.Mesh.ArrayType.Index]=idx.ToArray();
             var mesh=new ArrayMesh();mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles,arr);
-            return Mesh(this,name,mesh,Vector3.Zero,Mat(color,0,true));
+            return Mesh(this,name,mesh,Vector3.Zero,look);
         }
         void Roof(string name,float x0,float x1,float z0,float z1,float y,float high=1,Material? m=null)
         {
@@ -270,7 +284,7 @@ public partial class World
             }
         }
         // The level trails carry the paving and platforms; the yard's gravel follows the raised loading bank.
-        Pad("Forecourt paving",new Rect2(438,-82,98,36),new("b3a88d"));
+        Pad("Forecourt paving",new Rect2(438,-82,98,36),Setts("b3a88d"));
         // v9's forecourt roundabout, stroked like the drawing: the path's 19 x 9 m radii, with the 4 m stroke laid square to it (2 m either
         // side), sampled on the rendered ground like the bay's paving so it follows the forecourt's cells. Visual only: no collider.
         {
@@ -294,13 +308,13 @@ public partial class World
             arrays[(int)Godot.Mesh.ArrayType.Vertex]=ring;arrays[(int)Godot.Mesh.ArrayType.Normal]=ringNormals;
             arrays[(int)Godot.Mesh.ArrayType.TexUV]=ringUv;arrays[(int)Godot.Mesh.ArrayType.Index]=ringIndex.ToArray();
             var ellipseMesh=new ArrayMesh();ellipseMesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles,arrays);
-            Mesh(this,"Forecourt ellipse band",ellipseMesh,Vector3.Zero,Mat(new("9a8f78"),0,true));
+            Mesh(this,"Forecourt ellipse band",ellipseMesh,Vector3.Zero,Setts("8c826d"));
         }
-        Pad("Arcade paving",new Rect2(438,-38,98,9),new("a2947a"));
-        Pad("Depot paving",new Rect2(536,-70,38,48),new("968f7d"));
-        Paving("Freight yard gravel",558,628,-160,-108,1,new("8a8377"),.03f);
-        Paving("Loading dock paving",558,564,-154,-124,1,new("aca08a"),.06f);
-        Pad("Track bed ballast",new Rect2(426,-168,136,8),new("6d685e"));
+        Pad("Arcade paving",new Rect2(438,-38,98,9),Setts("a2947a"));
+        Pad("Depot paving",new Rect2(536,-70,38,48),Setts("968f7d"));
+        Paving("Freight yard gravel",558,628,-160,-108,1,Ballast("8a8377"),.03f);
+        Paving("Loading dock paving",558,564,-154,-124,1,Setts("aca08a"),.06f);
+        Pad("Track bed ballast",new Rect2(426,-168,136,8),Ballast("6d685e"));
         Box(this,"Platform 1 slab",new(494,Height(494,-159)-.15f,-159),new(136,.3f,6),stone);
         Box(this,"Platform 2 slab",new(496,Height(496,-177)-.15f,-177),new(112,.3f,10),stone);
         int track=0;
@@ -431,7 +445,7 @@ public partial class World
         {
             var bay=StationObstacles.Single(o=>o.Name=="Parcels bay fence");var (bayLow,_)=StationFootprint(bay);
             var ret=StationObstacles.Single(o=>o.Name=="Parcels bay return fence");
-            Paving("Parcels bay paving",557.9f,560.9f,-133.5f,-107.5f,.25f,new("aca08a"));
+            Paving("Parcels bay paving",557.9f,560.9f,-133.5f,-107.5f,.25f,Setts("aca08a"));
             Box(this,"Parcels bay curb",new(bay.At.X,bayLow+.25f,bay.At.Y),new(.6f,.5f,bay.Size.Y+.4f),Mat(new("8f8677")));
             Box(this,"Parcels return curb",new(ret.At.X,bayLow+.25f,ret.At.Y),new(ret.Size.X+.4f,.5f,.6f),Mat(new("8f8677")));
             for(int i=0;i<=10;i++)
@@ -465,7 +479,7 @@ public partial class World
         // The lifted east arrival looks over the west hillside's shoulder to the station: keep the scatter's tall trees and boulders out of
         // that sightline corridor, so the reveal is not a view into a tree crown. The seeded stream is unchanged (the reject branch still
         // takes the same draws); only this local corridor's scatter is skipped.
-        bool InPortalSightline(float x,float z)=>x>=385&&x<=435&&z>=-155&&z<=-120;
+        bool InPortalSightline(float x,float z)=>PortalSightline(x,z);
         for(int i=0;i<160;i++)
         {
             float x=r.RandfRange(374,632),z=r.RandfRange(-198,-22),s=r.RandfRange(.7f,1.3f);int kind=i%3;
