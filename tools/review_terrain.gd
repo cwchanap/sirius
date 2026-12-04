@@ -1,7 +1,7 @@
 extends SceneTree
 
 # The ground as the player sees it: the follow camera's height and field of view round Hoshikawa and Komorebi, on the coast and round its capes, at the
-# river's mouth, along the Old Relay Road, in Cedar Pass, at nine places in Tunnel Mountain and nine round the station's outside, then a look
+# river's mouth, along the Old Relay Road, in Cedar Pass, at thirty-two places in Tunnel Mountain and ten round the station's outside, then a look
 # straight down and the valley from above.
 # Usage: $GODOT_MONO --path . --script res://tools/review_terrain.gd [-- --out=subdir] [--only=name,name]
 func _initialize():
@@ -63,6 +63,29 @@ func review():
 		["maze-halt",Vector2(230,-169.5),Vector2(1,0),7.0,2.8,8.0],
 		["maze-rim-way",Vector2(304,-234),Vector2(.6,-.75),7.0,2.8,8.0],
 		["maze-signal-yard",Vector2(104,-176),Vector2(1,0),7.0,2.8,8.0],
+		["maze-pit",Vector2(78,-128),Vector2(0.3,0.95),7.0,2.8,8.0],
+		["maze-narrows",Vector2(92,-104.5),Vector2(0.83,0.55),7.0,2.8,8.0],
+		["maze-canyon",Vector2(142,-100),Vector2(0.9,-0.4),7.0,2.8,8.0],
+		["maze-catwalk",Vector2(148,-110.8),Vector2(-0.83,0.55),7.0,2.8,8.0],
+		["maze-hairpin",Vector2(145,-117.5),Vector2(0.8,-0.6),7.0,2.8,8.0],
+		["maze-bell-ledge",Vector2(116,-143),Vector2(-0.9,0.45),7.0,2.8,8.0],
+		["maze-crossing",Vector2(173,-164),Vector2(1,0),7.0,2.8,8.0],
+		["maze-goat-ledge",Vector2(203,-130.5),Vector2(-0.97,0.26),7.0,2.8,8.0],
+		["maze-kilns",Vector2(266,-30),Vector2(1,0),7.0,2.8,8.0],
+		["maze-fields",Vector2(310,-58),Vector2(0.77,-0.64),7.0,2.8,8.0],
+		["maze-bench",Vector2(288.5,-146),Vector2(0.09,1),7.0,2.8,8.0],
+		["maze-drying-yard",Vector2(298.5,-129),Vector2(0,1),7.0,2.8,8.0],
+		["maze-overlook",Vector2(335.5,-126),Vector2(0,1),7.0,2.8,8.0],
+		["maze-shelf",Vector2(324.5,-159),Vector2(0.3,0.95),7.0,2.8,8.0],
+		["maze-mast",Vector2(318.5,-161),Vector2(0.55,-0.83),7.0,2.8,8.0],
+		["maze-ridge",Vector2(315,-170),Vector2(-0.45,-0.9),7.0,2.8,8.0],
+		["maze-signalman",Vector2(284,-199),Vector2(-0.99,-0.11),7.0,2.8,8.0],
+		["maze-ropeway",Vector2(322,-258),Vector2(1,0),7.0,2.8,8.0],
+		["maze-jizo",Vector2(232,-254),Vector2(1,0),7.0,2.8,8.0],
+		["maze-charcoal",Vector2(218,-228),Vector2(1,0),7.0,2.8,8.0],
+		["maze-long-ledge",Vector2(180,-194),Vector2(-1,0.03),7.0,2.8,8.0],
+		["maze-east-yard",Vector2(347,-172),Vector2(1,0),7.0,2.8,8.0],
+		["maze-shelf-lower",Vector2(343.5,-115.5),Vector2(-0.05,-1),7.0,2.8,8.0],
 		["forecourt",Vector2(512,-74),Vector2(.3,-1),7.0,2.8,7.0],
 		["station-portal",Vector2(389,-151),Vector2(1,-.3),7.0,2.8,9.0],
 		["station-old-line",Vector2(406,-159),Vector2(.9,-.35),7.0,2.8,9.0],

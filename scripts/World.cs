@@ -118,14 +118,18 @@ public partial class World : Node3D
     }
     // Whether the cell at (x, z), its corners' heights a (x, z), b (x+step, z), c (x, z+step) and e, is split on its a-e diagonal: where
     // the usual diagonal's ends differ by Flip metres a metre more than that one's, as across a cliff, whose brow a diagonal running up it
-    // cuts into teeth. Only on the cliffs nobody stands on, 1.5 m outside any floor or the play area's edge, so no
-    // floor's own edge, and nothing that meets one (a stair's head, a bridge's end), moves.
+    // cuts into teeth. On the cliffs nobody stands on, 1.5 m outside any floor or the play area's edge, and nearer a floor only at the
+    // mountain's foot over it (every corner at or over that floor's own level), where the usual diagonal stood a row of tents along a
+    // wall running the other way; a floor's brow, and so whatever meets one (a stair's head, a bridge's end), keeps its shape.
     public const float Flip=.5f;
     public static bool Turned(int x,int z,int step,float a,float b,float c,float e)
     {
         if(Math.Abs(a-e)+Flip*step>=Math.Abs(b-c))return false;
         float mx=x+step/2f,mz=z+step/2f;
-        return (InPlay(mx,mz)?mz<RelaySouth&&mz>RelayNorth&&Carve(mx,mz).Edge>1.5f:Beyond(mx,mz)>1.5f&&(!Carved(mx,mz)||Carve(mx,mz).Maze>1.5f));
+        bool play=InPlay(mx,mz);if(play?mz>=RelaySouth||mz<=RelayNorth:Beyond(mx,mz)<=1.5f)return false;
+        if(!play&&!Carved(mx,mz))return true;
+        var carve=Carve(mx,mz);float off=play?carve.Edge:carve.Maze;
+        return off>1.5f||off>0&&Math.Min(Math.Min(a,b),Math.Min(c,e))>=carve.Level-.25f;
     }
     public static string RegionAt(Vector3 p) => InStation(p.X, p.Z)||InsideStation(p.X, p.Z) ? StationName : InMaze(p.X, p.Z) ? MazeName : p.Z < -232 ? "Komorebi" : p.Z < RelayNorth ? "Cedar Pass" : p.Z < RelaySouth ? "Old Relay Road" : "Hoshikawa";
     public static readonly Color Jade = new("72e5cc"), Gold = new("eacb89"), Ink = new("152c33");

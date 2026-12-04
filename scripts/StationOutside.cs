@@ -247,7 +247,11 @@ public partial class World
             var v=new Vector3[(nx+1)*(nz+1)];var n=new Vector3[v.Length];var uv=new Vector2[v.Length];var idx=new List<int>();
             for(int j=0;j<=nz;j++)for(int i=0;i<=nx;i++)
             {float x=Mathf.Lerp(x0,x1,i/(float)nx),z=Mathf.Lerp(z0,z1,j/(float)nz);int k=j*(nx+1)+i;v[k]=new(x,MeshHeight(x,z)+lift,z);n[k]=Vector3.Up;uv[k]=new(x*.2f,z*.2f);}
-            for(int j=0;j<nz;j++)for(int i=0;i<nx;i++){int a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;idx.AddRange(new[]{a,b,c,b,d,c});}
+            for(int j=0;j<nz;j++)for(int i=0;i<nx;i++)
+            {
+                int a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1,cx=Mathf.FloorToInt((v[a].X+v[d].X)/2),cz=Mathf.FloorToInt((v[a].Z+v[d].Z)/2);
+                idx.AddRange(Turned(cx,cz,1,Height(cx,cz),Height(cx+1,cz),Height(cx,cz+1),Height(cx+1,cz+1))?new[]{a,b,d,a,d,c}:new[]{a,b,c,b,d,c});
+            }
             var arr=new Godot.Collections.Array();arr.Resize((int)Godot.Mesh.ArrayType.Max);
             arr[(int)Godot.Mesh.ArrayType.Vertex]=v;arr[(int)Godot.Mesh.ArrayType.Normal]=n;arr[(int)Godot.Mesh.ArrayType.TexUV]=uv;arr[(int)Godot.Mesh.ArrayType.Index]=idx.ToArray();
             var mesh=new ArrayMesh();mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles,arr);
