@@ -126,3 +126,19 @@ Review of the takes on a dark ground: both are one straight, symmetrical frond w
 ```
 A single fern frond as a foliage texture for a 3D game, seen flat from directly above like a pressed botanical specimen, laid perfectly straight and upright: the cut base of its stem at the bottom centre of the image, its pointed tip at the top centre, filling almost the full height of the image, with clear empty margin left and right. A Japanese lady fern frond: a slender midrib with about twenty-two pairs of narrow, finely toothed pinnae set close together, short at the base, longest a third of the way up and tapering evenly to the tip, symmetrical left and right. Painterly naturalistic style for a warm anime JRPG set in a rural Japanese mountain valley in early summer: soft brushwork, fresh mid green, slightly darker toward the base and lighter yellow-green toward the tip, a thin paler midrib, evenly and diffusely lit, matte. Only this one frond: no other leaves, no ground, no cast shadow, no drop shadow, no outline, no glow, no text, no border. Fully transparent background.
 ```
+
+## Station paving (2026-12-04)
+
+The owner accepted the capes and asked for the same review of the other places. Hoshikawa Station's outside was furthest behind: its forecourt, arcade, depot, dock and yard were flat single colours. One more texture gives the paved floors stone setts; the yard and the track bed wear `gravel.png`. Made the same way as the others (OpenAI Images API from the cloud session, model `gpt-image-2.6-sunburst`, 1024x1024, `quality` high, `background` opaque, png, `n` 1), two takes from the same prompt, the pick byte-identical to the API's output.
+
+| File | Size | Raw sha256 | Take | Edits |
+|---|---|---|---|---|
+| `paving.png` | 1024×1024 | `146f589a0a196b8943e195e70178f79d1cfd56d0a4e708389720bd3c29068cd1` | 1 of 2 | none |
+
+Review of the takes, each looked at whole and tiled 2×2: both carry their courses across all four edges without a step. The one kept is the more even in tone, so no sett stands out when it repeats (the other: sha256 `c6df7f4559efd43f083fbacd0640aff1d5eeb9b52cfc1124f1625301e2f39de8`). Its linear mean is (.356, .286, .224). `terrain.gdshader` does not draw it: `StationOutside()`'s `Laid()` puts it on a `StandardMaterial3D` by world metres, 2.2 m to a repeat (a sett about 40 cm long), with the mean divided out of each floor's own tone. It imports like the others (VRAM compressed, high quality, mipmaps), 1.4 MB of video memory.
+
+### paving.png
+
+```
+Subject: a 3 metre by 3 metre patch of the old stone paving of a long-abandoned country railway station's forecourt. Small rectangular granite setts about a hand's length long, laid in even straight courses with staggered joints, worn smooth and slightly uneven, the narrow joints packed with dark grit and here and there a thread of dull moss. A few setts hairline-cracked or chipped at a corner, faint dust and pale lichen specks. Muted warm light grey to grey-beige, every sett close to the same tone, matte and dry. The courses run exactly horizontally and continue unbroken across the left and right edges and the top and bottom edges. No large slabs, no bricks, no painted lines, no drains, no manhole covers, no puddles, no weeds, no leaves, no litter.
+```

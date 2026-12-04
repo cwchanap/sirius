@@ -1,7 +1,7 @@
 extends SceneTree
 
 # The ground as the player sees it: the follow camera's height and field of view round Hoshikawa and Komorebi, on the coast and round its capes, at the
-# river's mouth, along the Old Relay Road, in Cedar Pass, at nine places in Tunnel Mountain and on the station's forecourt, then a look
+# river's mouth, along the Old Relay Road, in Cedar Pass, at nine places in Tunnel Mountain and nine round the station's outside, then a look
 # straight down and the valley from above.
 # Usage: $GODOT_MONO --path . --script res://tools/review_terrain.gd [-- --out=subdir] [--only=name,name]
 func _initialize():
@@ -36,7 +36,7 @@ func review():
 		["paddies",Vector2(22.5,42),Vector2(.5,-1),6.5,2.8,6.0],
 		["riverbank",Vector2(40,1),Vector2(-1,-.5),6.5,2.6,5.0],
 		["meadow",Vector2(-44,30),Vector2(.3,-1),7.5,2.6,8.0],
-		["hillside",Vector2(-54,-34),Vector2(-1,-.3),7.5,2.8,6.0],
+		["hillside",Vector2(-48,0),Vector2(-.3,-1),7.5,2.8,6.0],
 		["road-north",Vector2(-2.2,-22),Vector2(0,-1),7.5,2.6,10.0],
 		["footpath",Vector2(8,15),Vector2(1,0),6.0,2.4,5.0],
 		["komorebi",Vector2(1,-243),Vector2(.25,-1),6.0,2.2,6.0],
@@ -54,7 +54,7 @@ func review():
 		["coast-air",Vector2(-74,64),Vector2(-.6,.8),36.0,24.0,0.0],
 		["cedar-pass",Vector2(-2,-194),Vector2(0,-1),7.5,2.8,9.0],
 		["cedar-overlook",Vector2(20,-224),Vector2(1,-.25),7.0,2.8,7.0],
-		["court",Vector2(96,-153),Vector2(1,-.3),7.0,2.8,7.0],
+		["court",Vector2(100,-161),Vector2(-.5,.87),7.0,2.8,7.0],
 		["maze-wash",Vector2(75,-172),Vector2(0,1),7.0,2.8,8.0],
 		["maze-pass-road",Vector2(138,-153.3),Vector2(1,-.27),7.0,2.8,8.0],
 		["maze-gorge",Vector2(214,-99),Vector2(1,0),7.0,2.8,8.0],
@@ -64,6 +64,15 @@ func review():
 		["maze-rim-way",Vector2(304,-234),Vector2(.6,-.75),7.0,2.8,8.0],
 		["maze-signal-yard",Vector2(104,-176),Vector2(1,0),7.0,2.8,8.0],
 		["forecourt",Vector2(512,-74),Vector2(.3,-1),7.0,2.8,7.0],
+		["station-portal",Vector2(389,-151),Vector2(1,-.3),7.0,2.8,9.0],
+		["station-old-line",Vector2(406,-159),Vector2(.9,-.35),7.0,2.8,9.0],
+		["station-lineman",Vector2(386,-121),Vector2(-.66,.75),6.0,2.8,8.0],
+		["station-lineman-foot",Vector2(418,-72),Vector2(1,.2),7.0,2.8,9.0],
+		["station-arcade",Vector2(452,-33.5),Vector2(1,0),7.0,2.8,9.0],
+		["station-service-road",Vector2(548,-76),Vector2(.6,-.8),7.0,2.8,9.0],
+		["station-depot-road",Vector2(598,-64),Vector2(.55,-.8),7.0,2.8,9.0],
+		["station-yard",Vector2(604,-145.5),Vector2(-1,.1),7.0,2.8,9.0],
+		["station-air",Vector2(508,-64),Vector2(.2,-1),70.0,60.0,0.0],
 		["down",Vector2(-30,44),Vector2(0,-1),.01,16.0,0.0],
 		["valley",Vector2(0,31),Vector2(-.75,.84),42.0,26.0,0.0]]
 	var mio=game.get_node("Mio")

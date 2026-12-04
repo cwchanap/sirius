@@ -12,8 +12,8 @@ public partial class World
     private readonly List<(Vector3 P,Vector3 N)> faces=new();
     private readonly List<(Vector2 At,int Petal)> flowers=new();
     private static readonly Color[] Petals={new("f3f0e4"),new("f2d566"),new("b3a3e0"),new("efb7c0")};
-    // Where they grow: clear of both villages' yards, and not at the station.
-    private static bool Wild(float x,float z)=>x<StationWest&&!(Math.Abs(x)<42&&z>-2&&z<76)&&!(Math.Abs(x)<30&&z>-284&&z<-230);
+    // Where they grow: clear of both villages' yards and of the station's paved and built ground.
+    private static bool Wild(float x,float z)=>(x<StationWest||StationWild(x,z))&&!(Math.Abs(x)<42&&z>-2&&z<76)&&!(Math.Abs(x)<30&&z>-284&&z<-230);
     // Each crown Tree() noted, painted into the ground's cover_map over the 1 m ground at 2 px a metre: its litter at the trunk, running
     // out at 2.2 crown radii under the cedars, so a stand's floors run together, and at 1.5 under the others. terrain.gdshader lays needles and leaf litter by it, and bare earth round the roots.
     private void Cover()
@@ -31,21 +31,23 @@ public partial class World
     // Where Carve() has floors to measure from beyond the play area: over Tunnel Mountain.
     private static bool Carved(float x,float z)=>x>HalfWidth&&z<RelaySouth+40&&z>MazeFine.Position.Y-60;
     // How wooded the ground nobody walks is, 0 to 1: the mountains beyond the play area from their cliffs' brows, clear of the sea, the beach
-    // and the gorges' water, and the relay road's block and Tunnel Mountain from 8 m off any floor; not yet the station's side. Ground()
+    // and the gorges' water, and the relay road's block, Tunnel Mountain and the station's hills from 8 m off any floor, clear of the corridor the arrival looks
+    // down from the portal. Ground()
     // writes it into the terrain's colour, which paints the woods' floor, and Flora() stands the trees by it.
     public static float Forest(float x,float z)
     {
-        if(x>=StationWest||Sea(x,z)>0||Sea(x-8,z)>0||Sea(x,z+8)>0)return 0;
+        if(Sea(x,z)>0||Sea(x-8,z)>0||Sea(x,z+8)>0||PortalSightline(x,z))return 0;
         bool play=InPlay(x,z);if(play&&!(z<RelaySouth-4&&z>RelayNorth+4))return 0;
         float f=play?1:Mathf.SmoothStep(3,7,Beyond(x,z))*Mathf.SmoothStep(1.5f,3.5f,Shore(x,z));
         if(f>0&&(play||Carved(x,z))){var c=Carve(x,z);f*=Mathf.SmoothStep(6,10,play?c.Edge:c.Maze);}
-        return f*(1-Mathf.SmoothStep(StationWest-20,StationWest,x));
+        return f;
     }
     // Cedar stands where it is over 0, broadleaf under: terrain.gdshader has the same waves.
     private static float Stands(float x,float z)=>Mathf.Sin(x*.045f+1.3f)*Mathf.Sin(z*.05f)+.5f*Mathf.Sin(x*.11f-z*.09f)+.3f*Mathf.Sin(x*.023f+z*.031f);
     private void Flora()
     {
-        var r=new RandomNumberGenerator{Seed=9011};
+        // The station's side draws from a generator of its own, so what grows west of it stands where it stood before the station had any.
+        var r=new RandomNumberGenerator{Seed=9011};var east=new RandomNumberGenerator{Seed=9041};RandomNumberGenerator By(float x)=>x<StationWest?r:east;
         Vector3 At(Vector2 q)=>new(q.X,Height(q.X,q.Y),q.Y);
         float Gap(float x,float z)=>InPlay(x,z)?Math.Min(RoadGap(x,z),PathGap(x,z)):RoadGap(x,z);
         // The ground's steepest rise or fall half a metre off, as a slope.
@@ -63,26 +65,26 @@ public partial class World
         var bushes=new List<(Vector3 P,float Scale,float Yaw,string File)>();var woods=new List<(Vector3 P,float Scale,float Yaw,string File)>();var far=new List<(Vector3 P,float Size,bool Cedar)>();
         foreach(var p in feet)
         {
-            float k=r.Randf(),a=r.Randf(),b=r.Randf(),c=r.Randf();if(k>.46f)continue;
+            var g=By(p.X);float k=g.Randf(),a=g.Randf(),b=g.Randf(),c=g.Randf();if(k>.46f)continue;
             var q=new Vector2(p.X,p.Z)+Toward(p,1)*(k>.36f?.6f:.1f+.45f*a)+Vector2.FromAngle(c*Mathf.Tau)*.25f;if(Slope(q)>(k>.36f?1:1.3f)||k>.36f&&Gap(q.X,q.Y)<3||Cape(q.X,q.Y)>0)continue;
             if(k>.36f)bushes.Add((At(q),.45f+.4f*b,c*Mathf.Tau,a<.5f?"shrub_a":"shrub_b"));else if(k<.15f)ferns.Add((At(q),.5f+.45f*b));else clumps.Add((At(q),.4f+.5f*b));
         }
         foreach(var p in brows)
         {
-            float k=r.Randf(),a=r.Randf(),b=r.Randf();if(k>.4f)continue;
+            var g=By(p.X);float k=g.Randf(),a=g.Randf(),b=g.Randf();if(k>.4f)continue;
             var q=new Vector2(p.X,p.Z)+Toward(p,-1)*(.4f+.5f*a);if(Level(q)&&(Cape(q.X,q.Y)<=0||p.Y>WaterLevel+5))fringe.Add((At(q),.35f+.45f*b));
         }
         // Ferns under the cedars, zelkovas and bamboo.
         foreach(var (at,radius,litter) in crowns)
         {
-            if(litter<.8f||!Wild(at.X,at.Y))continue;
-            for(int i=r.RandiRange(2,4)+(litter<1?0:3);i>0;i--)
+            if(litter<.8f||!Wild(at.X,at.Y))continue;var g=By(at.X);
+            for(int i=g.RandiRange(2,4)+(litter<1?0:3);i>0;i--)
             {
-                var q=at+Vector2.FromAngle(r.Randf()*Mathf.Tau)*radius*r.RandfRange(.3f,1.7f);float size=r.RandfRange(.45f,.9f);
+                var q=at+Vector2.FromAngle(g.Randf()*Mathf.Tau)*radius*g.RandfRange(.3f,1.7f);float size=g.RandfRange(.45f,.9f);
                 if(Open(q))ferns.Add((At(q),size));
             }
-            var by=at+Vector2.FromAngle(r.Randf()*Mathf.Tau)*r.RandfRange(.7f,1.3f);float scale=r.RandfRange(.4f,.65f),yaw=r.Randf()*Mathf.Tau;
-            if(r.Randf()<.5f&&Open(by))bushes.Add((At(by),scale,yaw,r.Randf()<.5f?"shrub_a":"shrub_b"));
+            var by=at+Vector2.FromAngle(g.Randf()*Mathf.Tau)*g.RandfRange(.7f,1.3f);float scale=g.RandfRange(.4f,.65f),yaw=g.Randf()*Mathf.Tau;
+            if(g.Randf()<.5f&&Open(by))bushes.Add((At(by),scale,yaw,g.Randf()<.5f?"shrub_a":"shrub_b"));
         }
         // Flowers where the spheres stood along the pass road and the forest valley, in drifts on the meadows and on Tunnel Mountain's floors.
         for(int i=0;i<700;i++)
@@ -90,6 +92,11 @@ public partial class World
             var q=i<360?new Vector2(r.RandfRange(-62,62),r.RandfRange(-296,74)):new Vector2(r.RandfRange(MazeFine.Position.X,MazeFine.End.X),r.RandfRange(MazeFine.Position.Y,MazeFine.End.Y));
             int petal=r.RandiRange(0,3);bool floor=i<360?Math.Abs(q.X-RoadX(q.Y))>4:Carve(q.X,q.Y).Maze<-.4f;
             if(floor&&Open(q))flowers.Add((q,petal));
+        }
+        for(int i=0;i<160;i++)
+        {
+            var q=new Vector2(east.RandfRange(StationFine.Position.X,StationFine.End.X),east.RandfRange(StationFine.Position.Y,StationFine.End.Y));int petal=east.RandiRange(0,3);
+            if(Carve(q.X,q.Y).Maze<-.4f&&Open(q))flowers.Add((q,petal));
         }
         // Dune grass where the turf meets the sand.
         var dunes=new List<(Vector3 P,float H)>();
@@ -106,6 +113,8 @@ public partial class World
         const int pitch=4;var sites=new List<(Vector2 Q,float S,float Yaw,float Kind,int Variant,bool Odd)>();
         for(int cz=Far.Position.Y;cz<Far.End.Y;cz+=pitch)for(int cx=Far.Position.X;cx<StationWest;cx+=pitch)
             sites.Add((new(cx+r.RandfRange(0,pitch),cz+r.RandfRange(0,pitch)),r.RandfRange(.8f,1.45f),r.Randf()*Mathf.Tau,r.Randf(),r.RandiRange(0,2),((cx+cz)/pitch&1)!=0));
+        for(int cz=Far.Position.Y;cz<Far.End.Y;cz+=pitch)for(int cx=StationWest;cx<Far.End.X;cx+=pitch)
+            sites.Add((new(cx+east.RandfRange(0,pitch),cz+east.RandfRange(0,pitch)),east.RandfRange(.8f,1.45f),east.Randf()*Mathf.Tau,east.Randf(),east.RandiRange(0,2),((cx+cz)/pitch&1)!=0));
         var stood=sites.AsParallel().AsOrdered().Select(t=>
         {
             var q=t.Q;float slope=Forest(q.X,q.Y)<.5f?9:Slope(q);if(slope>1.2f)return ((Vector3 P,(bool Band,bool Level) Front)?)null;
@@ -126,7 +135,7 @@ public partial class World
         Transform3D Lodged(Basis basis,Vector3 centre)=>new(basis,centre-basis*new Vector3(0,StoneTall/2,0));
         foreach(var (p,n) in faces)
         {
-            float k=r.Randf(),a=r.Randf(),b=r.Randf(),c=r.Randf(),e=r.Randf(),more=r.Randf();if(k>.08f)continue;
+            var g=By(p.X);float k=g.Randf(),a=g.Randf(),b=g.Randf(),c=g.Randf(),e=g.Randf(),more=g.Randf();if(k>.08f)continue;
             float off=InPlay(p.X,p.Z)?(p.Z<RelaySouth-4&&p.Z>RelayNorth+4?Carve(p.X,p.Z).Edge:0):Math.Min(Beyond(p.X,p.Z),Carved(p.X,p.Z)?Carve(p.X,p.Z).Maze:99);
             float size=.7f+1.5f*a*a,low=p.Y;for(int i=0;i<8;i++){var d=Vector2.FromAngle(i*Mathf.Tau/8)*3;low=Math.Min(low,Height(p.X+d.X,p.Z+d.Y));}
             var at=p-n*size*.5f;if(off<1.5f||p.Y-low<2+size||Cape(p.X,p.Z)>0||built.Any(box=>box.HasPoint(at)))continue;
