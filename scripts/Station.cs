@@ -20,7 +20,12 @@ public partial class Game
         ShowStation(false);Place(new(exit.Out.X,Hoshikawa.World.Height(exit.Out.X,exit.Out.Y)+.1f,exit.Out.Y),Mathf.Pi-Mathf.DegToRad(exit.OutFacing),-Mathf.DegToRad(exit.OutFacing));
         spring.SpringLength=7.5f;Blackout=1;
     }
-    private void ShowStation(bool inside){World.Visible=!inside;Station.Visible=inside;World.StationDoorBar.Visible=!Opened.Contains("Main doors");}
+    // Outside, the main doors' bar and S5's leaf show what the inside has opened.
+    private void ShowStation(bool inside)
+    {
+        World.Visible=!inside;Station.Visible=inside;World.StationDoorBar.Visible=!Opened.Contains("Main doors");
+        World.S5Shut.Visible=!Opened.Contains("Old line gate");World.S5Open.Visible=Opened.Contains("Old line gate");
+    }
     private Hoshikawa.World.StationExit? StationExitHere()=>InsideStation?Hoshikawa.World.StationExits.FirstOrDefault(e=>(e.After==null||Opened.Contains(e.After))
         &&(Hoshikawa.World.StationPoint(e.At,e.Floor)+Vector3.Up*Hoshikawa.World.StationGround(e.At,e.Floor)).DistanceTo(Player.GlobalPosition)<2.2f):null;
     // Outside, a door out that the inside opens leads back in once it is open: the main doors and S5. The parcels door's way in is World.Doors'
@@ -51,8 +56,8 @@ public partial class Game
         if(!continued&&StationStage==5&&TrainShare>=1&&p.DistanceTo(StationObjectivePosition)<4){continued=true;Toast("TO BE CONTINUED",seconds:6);}
     }
     // The signal cabin's lever: pulled, it opens the rail gates, turns the departure signal red, calls platform 2's robots away, lets S4 be let
-    // down and brings the freight train in on track 2 to stand at the signal. Opened keeps it pulled, and Retry() and Rest() the train
-    // stopped, until a restart.
+    // down and, once the rail gates stand open, brings the freight train in on track 2 to stand at the signal. Opened keeps it pulled, and
+    // Retry() and Rest() the train stopped, until a restart.
     public bool LeverPulled=>Opened.Contains(Hoshikawa.World.LeverName);
     public float TrainShare{get;private set;}
     private bool arriving;
@@ -66,7 +71,7 @@ public partial class Game
         {Opened.Add(gate.Name);railing.TweenMethod(Callable.From<float>(gate.Swing),gate.Closed,gate.Open,2.4f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);}
         Signal(true);foreach(var e in Enemies.Where(e=>!e.Gone&&OnPlatform2(e.Home)))e.Leave();
         Sound("slam");CameraShake=.2f;Toast("THE DEPARTURE SIGNAL TURNS RED",seconds:4);
-        arriving=true;
+        railing.Finished+=()=>arriving=true;
     }
     private static bool OnPlatform2(Vector3 p)=>Hoshikawa.World.InsideStation(p.X,p.Z)&&Hoshikawa.World.StationFloor(p)==Hoshikawa.World.F1&&Hoshikawa.World.BossRoom.HasPoint(Hoshikawa.World.StationFrame(p));
     private void Signal(bool red){World.SignalGreen.Visible=!red;World.SignalRed.Visible=red;}
