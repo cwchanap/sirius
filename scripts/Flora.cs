@@ -198,8 +198,8 @@ public partial class World
                 Bloom(st,look,At(q)-origin,look.RandfRange(.2f,.45f),Petals[look.Randf()<.8f?petal:look.RandiRange(0,3)]);
             }
         });
-        Grass("Cliff foot grass",clumps,2,Level,8,.55f,new("36501f"),new("93a652"),.18f,9013);
-        Grass("Cliff brow grass",fringe,2,Level,6,.75f,new("3a5122"),new("9aa85a"),.3f,9015);
+        Grass("Cliff foot grass",clumps,2,q=>Wild(q.X,q.Y)&&Level(q),8,.55f,new("36501f"),new("93a652"),.18f,9013);
+        Grass("Cliff brow grass",fringe,2,q=>Wild(q.X,q.Y)&&Level(q),6,.75f,new("3a5122"),new("9aa85a"),.3f,9015);
         Grass("Dune grass",dunes,5,Dune,13,.7f,new("46562e"),new("8a9558"),.3f,9023,.38f);
     }
     // Plants in 32 m chunks like Grass(): `plant` draws the k-th of `spots` about its chunk's origin.
