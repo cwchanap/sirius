@@ -249,9 +249,10 @@ public partial class Player : CharacterBody3D
     public void Rest(){Health=MaxHealth;Stamina=MaxStamina;Winded=false;Posture=0;Inventory.Fill("remedy");SkillCharges=MaxSkillCharges;Spent=0;}
     public void Respawn()
     {
-        // Back by the Starwell she last rested at, or in Hoshikawa's street.
-        var at=Game.RestedAt>0?World.SavePoints[Game.RestedAt].At+new Vector2(0,2):new Vector2(0,31);
-        float y=Game.RestedAt>0&&World.SavePoints[Game.RestedAt].Level is float level?level:World.Height(at.X,at.Y);
+        // Back by the Starwell she last rested at, Hoshikawa's well among them, or in Hoshikawa's street until she has rested at one.
+        var at=new Vector2(0,31);float? level=null;
+        if(Game.RestedAt is int i){at=World.SavePoints[i].At+new Vector2(0,2);level=World.SavePoints[i].Level;}
+        float y=level??World.Height(at.X,at.Y);
         GlobalPosition=new(at.X,y+.1f,at.Y);Velocity=Vector3.Zero;Rest();
         Stun=attack=dodge=skillCast=Invulnerable=DeflectWindow=healTimer=landing=0;comboQueued=false;Guarding=false;
         Model.Rotation=new(0,Mathf.Pi,0);Visual.Play("idle",1,true);

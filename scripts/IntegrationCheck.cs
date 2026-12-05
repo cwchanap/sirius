@@ -339,7 +339,7 @@ public static class IntegrationCheck
         float villagePitch=g.CameraPitch;
         g.Player.Health=1;g.Player.Invulnerable=0;g.Player.Stun=0;g.Player.ReceiveHit(g.Enemies[0],false);await Frames(2);
         bool villageFelled=g.Mode==GameMode.Defeated;g.Retry();await Frames(1);
-        Check(villageFelled&&g.RestedAt==0&&g.Player.GlobalPosition.DistanceTo(new Vector3(0,Hoshikawa.World.Height(0,31)+.1f,31))<.5f
+        Check(villageFelled&&g.RestedAt==null&&g.Player.GlobalPosition.DistanceTo(new Vector3(0,Hoshikawa.World.Height(0,31)+.1f,31))<.5f
             &&g.ToastTitle=="BACK AT THE VILLAGE",$"a defeat away from home brings Mio back to Hoshikawa's own checkpoint with its toast ({g.ToastTitle})");
         Check(g.GetViewport().GetCamera3D().GlobalPosition.DistanceTo(g.Player.GlobalPosition+Vector3.Up*1.35f)<12f
             &&Math.Abs(g.CameraPitch-villagePitch)<.001f&&g.CameraYaw==0&&g.ArrivalLift==0&&g.RevealShare==0,
@@ -992,6 +992,11 @@ public static class IntegrationCheck
         while(!Pressable("Buy")[0].Disabled){Pressable("Buy")[0].EmitSignal(BaseButton.SignalName.Pressed);await Frames(2);}
         Check(bag.Count("cell")==bag.Capacity("cell")&&growth.Stardust==5,$"Buy trades {traded.Price} stardust for each resonance cell, until Mio carries all {bag.Capacity("cell")}");
         await Tap(Key.Escape);Check(g.Mode==GameMode.Playing,"escape leaves the save point's screen back to play");
+        // Hoshikawa's well is the first row of SavePoints, and a rest there counts as one: a defeat brings her back beside it, not to the street.
+        g.Player.Health=1;g.Player.Invulnerable=0;g.Player.Stun=0;g.Player.ReceiveHit(downed,false);await Frames(2);
+        bool wellFelled=g.Mode==GameMode.Defeated;g.Retry();await Frames(10);
+        Check(wellFelled&&g.RestedAt==0&&g.Player.IsOnFloor()&&new Vector2(g.Player.GlobalPosition.X-savePoint.X,g.Player.GlobalPosition.Z-(savePoint.Y+2)).Length()<.5f
+            &&g.ToastTitle=="BACK AT THE VILLAGE",$"a defeat after resting at Hoshikawa's well brings her back beside it {g.Player.GlobalPosition}");
         // Komorebi's well is the second Starwell, the same screen.
         var northern=Hoshikawa.World.SavePoints[1].At;Place(g.Player,new(northern.X+2,Hoshikawa.World.Height(northern.X+2,northern.Y)+.1f,northern.Y));await Frames(10);
         Check(Hoshikawa.World.SavePoints.Length==8&&Hoshikawa.World.RegionAt(g.Player.GlobalPosition)=="Komorebi"&&g.Player.IsOnFloor()&&g.Interaction()==(Hud.StardustIcon,Localization.T(Hoshikawa.World.SavePointName).ToUpperInvariant())
