@@ -56,7 +56,7 @@ public partial class Game
     public bool LeverPulled=>Opened.Contains(Hoshikawa.World.LeverName);
     public float TrainShare{get;private set;}
     private bool arriving;
-    // The rail gates' swing, apart from opening, which S4 takes over within it: a restart stops both.
+    // The lever's and the rail gates' swing, kept off opening, which S4 would take over if let down within those 2.4 s: a restart stops both.
     private Tween? railing;
     private void PullLever(World.Part lever)
     {
