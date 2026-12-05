@@ -2312,6 +2312,8 @@ public static class IntegrationCheck
         Place(g.Player,Inside(19.5f,21.5f,F2));await Frames(5);
         await Through((24.5f,21.5f),(25,27.5f),(25,30.5f),(21.6f,30.5f),(21.6f,29.4f));
         Check(Standing(F2)&&RoomHere()=="Staff corridor"&&g.Interaction()==("ladder",Localization.T("BRIDGE")),$"out of the dispatcher's office to the plank, west of the hole {Spot()}");
+        var lip=g.Player.GlobalPosition;Place(g.Player,staffDoor.From+Vector3.Up*1.2f);var midair=g.Interaction();Place(g.Player,lip);await Frames(3);
+        Check(midair.Label!=Localization.T("SHUTTER")&&g.Interaction()==("ladder",Localization.T("BRIDGE")),"a jump over the hole passes the staff door by until the plank is across");
         g.Interact();await Frames(130);
         Check(g.Opened.Contains(s11.Name)&&s11.Body.Position.DistanceTo(s11.Rest.Origin+Vector3.Right*s11.Open)<.01f,"pushed from the west, the plank slides across the hole, S11");
         await Through((29,29.4f),(33.6f,29.6f));
@@ -2341,6 +2343,8 @@ public static class IntegrationCheck
         Check(g.LeverPulled&&Down(signalLever)&&g.ToastTitle=="THE DEPARTURE SIGNAL TURNS RED"&&g.World.SignalRed.Visible&&!g.World.SignalGreen.Visible
             &&platformRobots.Length==3&&platformRobots.All(e=>e.Gone&&!e.Visible&&!g.Targetable(e))&&g.Objective=="Go to the freight train"&&g.ObjectivePosition==Hoshikawa.World.StationPoint(Hoshikawa.World.TrainEnd,F1),
             "she pulls it: the departure signal turns red, platform 2's robots leave and the objective turns to the freight train");
+        var coming=g.TrainShare;g.SetPaused(true);await Frames(30);var paused=g.TrainShare;g.SetPaused(false);await Frames(2);
+        Check(coming>0&&coming<1&&paused==coming&&g.TrainShare>coming,$"the train comes on while she plays and waits while the game is paused ({coming:F3}, {paused:F3})");
         for(int i=0;i<(int)(Hoshikawa.World.TrainTime*60)+120&&g.TrainShare<1;i++)await Frames(1);await Frames(2);
         var train=g.World.Train;var head=Hoshikawa.World.TrainCars.Max(c=>c.X1);var last=Hoshikawa.World.TrainCars[^1];
         var roof=g.GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(Hoshikawa.World.StationPoint((last.X0+last.X1)/2,Hoshikawa.World.TrainZ,F1)+Vector3.Up*4,Hoshikawa.World.StationPoint((last.X0+last.X1)/2,Hoshikawa.World.TrainZ,F1)+Vector3.Down*3,1));
@@ -2357,7 +2361,8 @@ public static class IntegrationCheck
         Check(g.ToastTitle=="TO BE CONTINUED"&&g.Objective=="Go to the freight train",$"once they are open, at car 11 the station ends for now {Spot()}");
         // A defeat, a rest and a way out and back in all keep what the lever did.
         bool Kept()=>g.LeverPulled&&g.TrainShare==1&&g.World.Train.Visible&&g.World.Train.CollisionLayer==1&&g.World.Train.Position.DistanceTo(Hoshikawa.World.TrainAt(1))<.01f&&g.World.SignalRed.Visible
-            &&!g.World.SignalGreen.Visible&&platformRobots.All(e=>e.Gone&&!e.Visible)&&Down(s4)&&railGates.All(Down)&&new[]{s3,s11,staffDoor,s12,s4}.All(p=>g.Opened.Contains(p.Name));
+            &&!g.World.SignalGreen.Visible&&platformRobots.All(e=>e.Gone&&!e.Visible)&&Down(s4)&&railGates.All(Down)&&new[]{s3,s11,staffDoor,s12,s4}.All(p=>g.Opened.Contains(p.Name))
+            &&s11.Body.Position.DistanceTo(s11.Rest.Origin+Vector3.Right*s11.Open)<.01f&&staffDoor.Body.Position.DistanceTo(staffDoor.Rest.Origin+Vector3.Up*staffDoor.Open)<.01f&&Down(s3)&&Down(s12);
         g.Player.Health=1;g.Player.Invulnerable=0;g.Player.Stun=0;g.Player.ReceiveHit(g.Enemies[0],false);felled=g.Mode==GameMode.Defeated;g.Retry();await Frames(5);
         Check(felled&&Standing(F1)&&g.RestedAt==platform&&Kept(),$"a defeat brings her back to Platform 2's Starwell, the train still in, the signal red, platform 2's robots gone and leg 3's shortcuts open {Spot()}");
         Aside();await Tap(Key.E);Check(g.Mode==GameMode.Rest&&Kept(),"and so does a rest there");await Tap(Key.Escape);Aside();
