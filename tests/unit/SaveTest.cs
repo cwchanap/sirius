@@ -23,6 +23,15 @@ public class SaveTest
         AssertThat(SaveData.FromJson("{\"Quest\":")).IsNull();
         AssertThat(SaveData.FromJson(Journey().ToJson()[..40])).IsNull();
     }
+    // A dev run or capture must never overwrite the journey on disk, so only the plain launch, with at most a language flag, keeps it.
+    [TestCase]
+    public void OnlyAPlainLaunchKeepsTheJourney()
+    {
+        var none=System.Array.Empty<string>();
+        AssertThat(SaveData.Plain(none,none)).IsTrue();AssertThat(SaveData.Plain(new[]{"--path","."},new[]{"--lang=ja"})).IsTrue();
+        foreach(var user in new[]{"--play","--capture=res://artifacts/village.png","--self-test","--gdunit-e2e","--station"})AssertThat(SaveData.Plain(none,new[]{user})).IsFalse();
+        AssertThat(SaveData.Plain(new[]{"--script","res://tools/review_dialogue.gd"},none)).IsFalse();
+    }
     // A load lays its counts and points back over what a fresh prologue starts with, rather than adding to them.
     [TestCase]
     public void ItemsAndGrowthAreSetBackWhole()

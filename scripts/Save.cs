@@ -12,9 +12,12 @@ public record SaveData(int Quest,int? RestedAt,string[] Heard,string[] Opened,st
     public string ToJson()=>JsonSerializer.Serialize(this);
     // A file that does not parse is no save at all, so the title offers only a new journey.
     public static SaveData? FromJson(string json){try{return JsonSerializer.Deserialize<SaveData>(json);}catch(JsonException){return null;}}
+    // Only a plain launch, onto the title with at most a language flag, plays the player's journey.
+    public static bool Plain(string[] engine,string[] user)=>!engine.Contains("--script")&&user.All(a=>a.StartsWith("--lang="));
 }
-// One save, written at every Starwell rest, as every scene ends in play and on quitting from play; a quit mid-scene keeps the last one, so
-// the scene is heard again. A test run (the self-test, godot-e2e) keeps its own file, emptied as it starts, and never touches the player's.
+// One save, written at every Starwell rest and on leaving its screen, as every scene ends in play and on quitting from play; a quit
+// mid-scene keeps the last one, so the scene is heard again. Any launch but a plain one (the self-test, godot-e2e, --play, a capture or
+// viewpoint, a review --script) keeps its own file, emptied as it starts, and never touches the player's.
 public partial class Game
 {
     public string SavePath="user://save.json";
@@ -22,7 +25,7 @@ public partial class Game
     public bool HasSave=>ReadSave()!=null;
     private void OpenSave(string[] args)
     {
-        if(!args.Contains("--self-test")&&!args.Contains("--gdunit-e2e"))return;
+        if(SaveData.Plain(OS.GetCmdlineArgs(),args))return;
         SavePath="user://test-save.json";if(File.Exists(SaveFile))File.Delete(SaveFile);
     }
     public SaveData Snapshot()=>new(QuestStage,RestedAt,Heard.Order().ToArray(),Opened.Order().ToArray(),Cleared.Order().ToArray(),Reached.Order().ToArray(),

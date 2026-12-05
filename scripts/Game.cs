@@ -288,7 +288,7 @@ public partial class Game : Node3D
         Player.Rest();Regroup();Arm();ResetStation(true);Sound("heal");SaveGame();
         Mode=GameMode.Rest;Input.MouseMode=Input.MouseModeEnum.Visible;FreezeAnimations(true);Hud.RefreshMenu();
     }
-    public void LeaveRest()=>SetPaused(false);
+    public void LeaveRest(){SetPaused(false);SaveGame();}
     // A new point fills the stat it raises, as resting would.
     public bool Raise(string id){bool raised=Player.Growth.Raise(id);if(raised){Player.Rest();Sound("heal");}Hud.RefreshMenu();return raised;}
     public bool Buy(string id){bool bought=Player.Growth.Buy(Player.Inventory,id);if(bought)Sound("heal");Hud.RefreshMenu();return bought;}

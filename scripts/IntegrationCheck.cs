@@ -991,7 +991,8 @@ public static class IntegrationCheck
         var traded=Items.Get("cell");growth.Stardust=traded.Price*(bag.Capacity("cell")-bag.Count("cell"))+5;g.Hud.RefreshMenu();await Frames(2);
         while(!Pressable("Buy")[0].Disabled){Pressable("Buy")[0].EmitSignal(BaseButton.SignalName.Pressed);await Frames(2);}
         Check(bag.Count("cell")==bag.Capacity("cell")&&growth.Stardust==5,$"Buy trades {traded.Price} stardust for each resonance cell, until Mio carries all {bag.Capacity("cell")}");
-        await Tap(Key.Escape);Check(g.Mode==GameMode.Playing,"escape leaves the save point's screen back to play");
+        await Tap(Key.Escape);Check(g.Mode==GameMode.Playing&&g.ReadSave() is {} kept&&kept.Items["cell"]==bag.Count("cell")&&kept.Points["atk"]==1&&kept.Stardust==5,
+            "escape leaves the save point's screen back to play, saving what was raised and bought there");
         // Hoshikawa's well is the first row of SavePoints, and a rest there counts as one: a defeat brings her back beside it, not to the street.
         g.Player.Health=1;g.Player.Invulnerable=0;g.Player.Stun=0;g.Player.ReceiveHit(downed,false);await Frames(2);
         bool wellFelled=g.Mode==GameMode.Defeated;g.Retry();await Frames(10);
