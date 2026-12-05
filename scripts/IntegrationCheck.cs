@@ -2361,6 +2361,9 @@ public static class IntegrationCheck
         g.Player.Health=1;g.Player.Invulnerable=0;g.Player.Stun=0;g.Player.ReceiveHit(g.Enemies[0],false);felled=g.Mode==GameMode.Defeated;g.Retry();await Frames(5);
         Check(felled&&Standing(F1)&&g.RestedAt==platform&&Kept(),$"a defeat brings her back to Platform 2's Starwell, the train still in, the signal red, platform 2's robots gone and leg 3's shortcuts open {Spot()}");
         Aside();await Tap(Key.E);Check(g.Mode==GameMode.Rest&&Kept(),"and so does a rest there");await Tap(Key.Escape);Aside();
+        // Stopped, the train steps aside only someone on the track bed, not whoever is under it in the underpass.
+        var beside=g.Player.GlobalPosition;Place(g.Player,Inside(60.5f,Hoshikawa.World.TrainZ,B1));g.Rest();var belowTrain=g.Player.GlobalPosition;g.Player.GlobalPosition=beside;g.LeaveRest();await Frames(5);
+        Check(Hoshikawa.World.StationFloor(belowTrain)==B1&&Hoshikawa.World.StationFrame(belowTrain).DistanceTo(new(60.5f,Hoshikawa.World.TrainZ))<.1f&&Kept(),$"in the underpass under track 2 the stopped train leaves her where she stands {belowTrain}");
         var oldLine=Hoshikawa.World.StationExits.Single(e=>e.Name=="OLD LINE GATE");
         await Through((12,54),(12,50));await Frames(20);
         await Through((2,48),(-2,46.6f),(-9.2f,46.6f),(-9.2f,44.5f),(-12.8f,44.5f));
