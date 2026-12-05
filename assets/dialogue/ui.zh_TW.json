@@ -64,6 +64,8 @@
   "CTRL / ALT  Dodge     TAB  Lock     Q  Skill": "CTRL / ALT  閃避     TAB  鎖定     Q  技能",
   "E  Interact    H  Remedy    I  Items    ESC  Pause": "E  互動    H  藥草    I  物品    ESC  暫停",
   "BEGIN JOURNEY     →": "開始旅程     →",
+  "CONTINUE     →": "繼續旅程     →",
+  "New journey": "開始新的旅程",
   "Quit": "離開",
   "Resume journey": "繼續旅程",
   "Rest and recover": "休養回復",

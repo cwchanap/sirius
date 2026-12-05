@@ -114,7 +114,7 @@ public partial class Game : Node3D
             Sounds[name]=GD.Load<AudioStreamWav>("res://assets/audio/"+name+".wav");
         Music=new Music();AddChild(Music);
         Voice=new AudioStreamPlayer {Bus="Voice"};AddChild(Voice);bark=new AudioStreamPlayer {VolumeDb=-10,Bus="Voice"};AddChild(bark);replay=new AudioStreamPlayer {Bus="Voice"};AddChild(replay);
-        var args=OS.GetCmdlineUserArgs();SelfTest=args.Contains("--self-test");
+        var args=OS.GetCmdlineUserArgs();SelfTest=args.Contains("--self-test");OpenSave(args);
         var capture=args.FirstOrDefault(a=>a.StartsWith("--capture="));if(capture!=null)capturePath=capture[10..];
         if(SelfTest||args.Contains("--play")||(capturePath!=""&&!args.Contains("--title-view")))Start();
         if(SelfTest)CallDeferred(MethodName.RunSelfTest);
@@ -158,7 +158,7 @@ public partial class Game : Node3D
         if(e is InputEventKey key&&key.Pressed&&!key.Echo)
         {
             if(key.Keycode==Key.F8){SaveScreenshot("res://artifacts/gameplay.png");return;}
-            if(key.Keycode==Key.Enter&&Mode==GameMode.Title){Begin();GetViewport().SetInputAsHandled();return;}
+            if(key.Keycode==Key.Enter&&Mode==GameMode.Title){if(HasSave)Continue();else Begin();GetViewport().SetInputAsHandled();return;}
             if(Mode==GameMode.Dialogue&&(key.PhysicalKeycode==Key.E||key.Keycode==Key.Enter)){Advance();GetViewport().SetInputAsHandled();return;}
             if(Mode==GameMode.Dialogue&&key.Keycode==Key.Escape){EndDialogue();GetViewport().SetInputAsHandled();return;}
             if(Mode==GameMode.Rest&&key.Keycode==Key.Escape){LeaveRest();return;}
@@ -285,7 +285,7 @@ public partial class Game : Node3D
     public void Rest()
     {
         int at=SavePointHere;if(at>=0)RestedAt=at;
-        Player.Rest();Regroup();Arm();ResetStation(true);Sound("heal");
+        Player.Rest();Regroup();Arm();ResetStation(true);Sound("heal");SaveGame();
         Mode=GameMode.Rest;Input.MouseMode=Input.MouseModeEnum.Visible;FreezeAnimations(true);Hud.RefreshMenu();
     }
     public void LeaveRest()=>SetPaused(false);
@@ -474,7 +474,8 @@ public partial class Game : Node3D
     // The logged line whose voice is replaying, or -1.
     public int Replaying=>replay.Playing?replayed:-1;
     public void ScrollLog(int lines)=>LogScroll=Math.Clamp(LogScroll+lines,0,Math.Max(0,Log.Count-1));
-    public void EndDialogue(){Voice.Stop();Mode=GameMode.Playing;Input.MouseMode=SelfTest?Input.MouseModeEnum.Visible:Input.MouseModeEnum.Captured;Release(true);After(scene);}
+    // A scene that ends in play is a checkpoint; one that gives way to another is not, until the last of them ends.
+    public void EndDialogue(){Voice.Stop();Mode=GameMode.Playing;Input.MouseMode=SelfTest?Input.MouseModeEnum.Visible:Input.MouseModeEnum.Captured;Release(true);After(scene);if(Mode==GameMode.Playing)SaveGame();}
     public void OnEnemyDefeated(Enemy enemy)
     {
         Earn(enemy.Kind.Reward);

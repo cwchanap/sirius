@@ -1094,7 +1094,7 @@ public static class IntegrationCheck
         Check(g.Player.IsOnFloor()&&g.Player.GlobalPosition.Y>8.8f&&g.Region==Hoshikawa.World.MazeName&&g.ToastTitle=="TUNNEL MOUNTAIN"&&g.Music.Current=="relay",$"the road runs on over its bridge above the Wash into Tunnel Mountain, under the relay road's music {g.Player.GlobalPosition}");
         await Walk((86,-159.5f),(92,-158.5f));var courtWell=Hoshikawa.World.SavePoints[2].At;Place(g.Player,On(courtWell+new Vector2(2,0)));await Frames(10);
         Check(g.Interaction().Icon==Hud.StardustIcon&&g.GetNode<OmniLight3D>("Save point light Court").GlobalPosition.DistanceTo(new(courtWell.X,g.Player.GlobalPosition.Y,courtWell.Y))<1.5f,"the Court's well is Tunnel Mountain's first Starwell, lit");
-        await Tap(Key.E);Check(g.Mode==GameMode.Rest&&g.RestedAt==2,"Mio rests at it");await Tap(Key.Escape);
+        await Tap(Key.E);Check(g.Mode==GameMode.Rest&&g.RestedAt==2&&g.ReadSave()?.RestedAt==2,"Mio rests at it, which saves the journey");await Tap(Key.Escape);
         // The Bell ledge over the shrine terrace is out of reach from it until its stair is let down from the ledge.
         var bellStair=g.World.Parts.Single(p=>p.Name=="Bell stair");bool Down(World.Part part)=>part.Body.Quaternion.AngleTo(new Quaternion(Vector3.Up,part.Yaw)*new Quaternion(part.Kind is "gate" or "rail"?Vector3.Up:Vector3.Right,part.Open))<.01f;
         bool Shut(World.Part part)=>part.Body.Quaternion.AngleTo(new Quaternion(Vector3.Up,part.Yaw)*new Quaternion(part.Kind is "gate" or "rail"?Vector3.Up:Vector3.Right,part.Closed))<.01f;
@@ -2419,6 +2419,10 @@ public static class IntegrationCheck
         Check(g.Player.IsOnFloor()&&Math.Abs(g.Player.GlobalPosition.Y-3)<.3f&&g.Region=="Old Relay Road",$"from the broken end she leaps down into the relay plaza {g.Player.GlobalPosition}");
         foreach(var e in mazeRobots)e.CollisionLayer=e.Dead?0u:4u;g.Player.Invulnerable=0;
         await TalkTo(renji,Vector3.Left*1.6f);Check(g.Script.SequenceEqual(Prologue.RenjiSeesOff),"Renji, staying at the plaza, sees them off");g.EndDialogue();
+        // The scene's end, in play, saved the journey as it stands, in the test run's own file and not the player's.
+        var journey=g.Snapshot();string journeyFile=Godot.FileAccess.GetFileAsString(g.SavePath);
+        Check(g.SavePath=="user://test-save.json"&&g.ReadSave()?.ToJson()==journey.ToJson()&&journey.Quest==Quest.Beyond&&journey.Opened.Contains(Hoshikawa.World.LeverName)&&journey.Down.Length>=3&&journey.Taken.Length>0,
+            $"the end of a scene in play saves the journey, the lever pulled, the patrols down and the pickups taken ({journey.Down.Length} down, {journey.Taken.Length} taken)");
         if(DisplayServer.GetName()!="headless"){g.SaveScreenshot("res://artifacts/mission-complete.png");await Frames(5);}
         var chaser=g.Enemies.First(e=>e.Kind==Enemy.Scout&&!e.Dead);chaser.SetPhysicsProcess(true);Place(g.Player,chaser.GlobalPosition+Vector3.Back*6);await Frames(30);
         Check(chaser.State=="PURSUE"&&g.Music.Current=="battle","a scout after Mio brings in the battle music");g.SetPaused(true);await Frames(2);
@@ -2466,6 +2470,28 @@ public static class IntegrationCheck
         await StartStationReveal();g.Restart();
         Check(g.ArrivalLift==0&&g.RevealShare==0&&Math.Abs(g.CameraPitch+.45f)<.001f,"Restart while the reveal is active clears it and keeps the player's aim");
         SkipOpening();
+        // One save: the restarted prologue's first scenes to end in play have saved it over the journey. Closing the window saves play too,
+        // but not a scene, whose last checkpoint stands until it ends.
+        Check(g.ReadSave() is {Quest:Quest.Renji} fresh&&fresh.Heard.Contains("Intro")&&fresh.Opened.Length==0,"the restarted prologue saves over the journey once its opening ends in play");
+        g.Player.Growth.Stardust=77;g._Notification((int)Node.NotificationWMCloseRequest);bool closedInPlay=g.ReadSave()?.Stardust==77;
+        g.Play(Prologue.RenjiSeesOff);g.Player.Growth.Stardust=78;g._Notification((int)Node.NotificationWMCloseRequest);bool closedInScene=g.ReadSave()?.Stardust==77;g.EndDialogue();
+        Check(closedInPlay&&closedInScene&&g.ReadSave()?.Stardust==78,"closing the window saves play, a scene keeps the last checkpoint until it ends, and its end saves");
+        // The title: a new journey alone without a save, and with one, Continue first, the new journey a row down.
+        string[] TitleButtons(){g.Mode=GameMode.Title;g.Hud.RefreshMenu();return g.Hud.FindChildren("*","Button",true,false).OfType<Button>().Select(b=>b.Text).ToArray();}
+        System.IO.File.Delete(ProjectSettings.GlobalizePath(g.SavePath));var bare=TitleButtons();await Frames(2);var bareFocus=Focused()?.Text;
+        using(var file=Godot.FileAccess.Open(g.SavePath,Godot.FileAccess.ModeFlags.Write))file.StoreString(journeyFile);var saved=TitleButtons();await Frames(2);
+        Check(bare.Contains("BEGIN JOURNEY     →")&&!bare.Contains("CONTINUE     →")&&bareFocus=="BEGIN JOURNEY     →"&&saved.Contains("CONTINUE     →")&&saved.Contains("New journey")&&!saved.Contains("BEGIN JOURNEY     →")&&Focused()?.Text=="CONTINUE     →",
+            "the title offers Continue, focused, only once there is a save, and a new journey under it");
+        Labelled("CONTINUE     →").EmitSignal(BaseButton.SignalName.Pressed);await Frames(5);
+        Check(g.Mode==GameMode.Playing&&g.Snapshot().ToJson()==journey.ToJson(),"Continue lays the saved journey back down whole");
+        Check(g.RestedAt==machine&&Standing(B1)&&!g.World.Visible&&g.Station.Visible&&new Vector2(g.Player.GlobalPosition.X,g.Player.GlobalPosition.Z).DistanceTo(machineWell+new Vector2(0,2))<.5f
+            &&g.Player.Health==g.Player.MaxHealth&&!g.InRoom,$"and she continues at the Starwell she last rested at, the Machine room's, rested {Spot()}");
+        Check(g.LeverPulled&&g.TrainShare==1&&g.World.Train.CollisionLayer==1&&g.World.SignalRed.Visible&&platformRobots.All(e=>e.Gone)&&g.Patrols.All(e=>e.Dead&&e.CollisionLayer==0)
+            &&Turned(ladder.Open)&&!Shut(s1)&&railGates.All(r=>!Shut(r))&&!viaductCell.Visible&&g.World.Rockfall.All(n=>!n.Visible)&&g.World.RockfallSign.All(l=>l.Text==World.StationSign)&&!g.World.StationDoorBar.Visible,
+            "the world stands as she left it: the train in, the signal red, platform 2's robots gone, the relay road's patrols down, the shortcuts open, the cell taken and the station road open");
+        Check(g.Objective=="Go to the freight train"&&bag.Count("parcels_key")==1&&g.Player.Growth.Stardust==journey.Stardust,
+            $"with the same objective, the parcels key in her bag and her stardust ({g.Objective})");
+        g.Restart();SkipOpening();
         // The whole flow above also runs under --lang=ja and --lang=zh_TW. Here each language is also checked on its own: glyphs, fixed-width boxes,
         // line breaking, and the real language buttons.
         string startLanguage=Localization.Current;var sans=ThemeDB.FallbackFont;
@@ -2481,7 +2507,7 @@ public static class IntegrationCheck
             var nameFace=Localization.NameFont(code)!;var lackingName=name.Where(c=>!nameFace.HasChar(c)).ToArray();
             Check(lackingName.Length==0,$"{name}: the face its language button is drawn in has every character of the button's own name {new string(lackingName)}");
             float Width(string english,int size,Font? face=null)=>(face??sans).GetStringSize(Localization.T(english),fontSize:size).X;
-            var tight=new (string Text,int Size,float Room)[]{("BEGIN JOURNEY     →",17,288),("Rise again",17,288),("Resume journey",17,278),("Rest and recover",17,278),("Restart prologue",17,278),
+            var tight=new (string Text,int Size,float Room)[]{("BEGIN JOURNEY     →",17,288),("CONTINUE     →",17,288),("New journey",17,288),("Rise again",17,288),("Resume journey",17,278),("Rest and recover",17,278),("Restart prologue",17,278),
                 ("Quit game",17,278),("Quit",17,78),("WASD  Move      SHIFT  Run      SPACE  Jump",13,334),("LMB / J  Attack     RMB / K  Guard & deflect",13,334),
                 ("CTRL / ALT  Dodge     TAB  Lock     Q  Skill",13,334),("E  Interact    H  Remedy    I  Items    ESC  Pause",12,334),
                 ("Items",17,278),("Settings",17,278),("Use",17,138),("Back",17,138),("Supplies",13,378),("Key items",13,378),("The train with no passengers",19,360),
@@ -2514,7 +2540,7 @@ public static class IntegrationCheck
             g.Mode=GameMode.Title;g.Hud.RefreshMenu();await Frames(2);
             g.Hud.FindChildren("*","Button",true,false).OfType<Button>().Single(b=>b.Text==name).EmitSignal(BaseButton.SignalName.Pressed);await Frames(2);
             Check(Localization.Current==code&&TranslationServer.GetLocale()==code,$"the title screen's {name} button switches the game to it");
-            foreach(var (mode,action) in new[]{(GameMode.Title,"BEGIN JOURNEY     →"),(GameMode.Paused,"Resume journey")})
+            foreach(var (mode,action) in new[]{(GameMode.Title,g.HasSave?"CONTINUE     →":"BEGIN JOURNEY     →"),(GameMode.Paused,"Resume journey")})
             {g.Mode=mode;g.Hud.RefreshMenu();await Frames(2);Check((g.Hud.GetViewport().GuiGetFocusOwner() as Button)?.Text==action,$"{name}: on the {mode} screen the main button, not a language button, holds focus, so Enter does what it says");}
             foreach(var mode in new[]{GameMode.Title,GameMode.Paused,GameMode.Defeated,GameMode.Inventory,GameMode.Settings,GameMode.Rest,GameMode.History,GameMode.Playing})
             {int drawn=g.Hud.Redraws;g.Mode=mode;g.Hud.RefreshMenu();await Frames(3);Check(g.Hud.Redraws>drawn,$"{name}: the HUD draws its {mode} screen");}

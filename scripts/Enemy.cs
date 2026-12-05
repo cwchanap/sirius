@@ -211,6 +211,9 @@ public partial class Enemy : CharacterBody3D
         }
         Game.FloatingNumber(GlobalPosition+Vector3.Up*2,"DISABLED",World.Jade);Game.OnEnemyDefeated(this);
     }
+    // How a Continue lays down a patrol Mio had shut down: as Execute leaves it, at its death clip's end at once (a culled robot holds its clip's
+    // first frame), without the sound, the stardust or the quest's count.
+    public void Lay(){Health=0;State="DEFEATED";marker.Text="";ShowBadge("");CollisionLayer=0;CollisionMask=0;asleep=false;Visual.Play("death",1,true,0);Visual.Animator?.Seek(Visual.Length("death"),true);}
     public void Leave(){Gone=true;Health=0;State="GONE";marker.Text="";ShowBadge("");CollisionLayer=0;CollisionMask=0;Visible=false;ProcessMode=ProcessModeEnum.Disabled;}
     public void Reset()
     {

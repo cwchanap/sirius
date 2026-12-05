@@ -542,10 +542,13 @@ public partial class Hud : Control
         scale=Math.Min(width/1440,height/900);w=width/scale;h=height/scale;
         if(Game.Mode==GameMode.Title)
         {
-            Button("BEGIN JOURNEY     →",new(84,h*.25f+295),new(320,58),Game.Begin,true);
-            Button("Settings",new(84,h*.25f+367),new(320,40),()=>Game.ShowSettings(true),false);
-            Button("Quit",new(84,h*.25f+419),new(110,40),()=>GetTree().Quit(),false);
-            LanguageButtons(214,h*.25f+419,104,40,8);
+            // With a save, Continue leads and a new journey, which the next checkpoint saves over it, steps down a row.
+            float y=h*.25f+295;
+            if(Game.HasSave){Button("CONTINUE     →",new(84,y),new(320,58),Game.Continue,true);Button("New journey",new(84,y+72),new(320,40),Game.Begin,false);y+=52;}
+            else Button("BEGIN JOURNEY     →",new(84,y),new(320,58),Game.Begin,true);
+            Button("Settings",new(84,y+72),new(320,40),()=>Game.ShowSettings(true),false);
+            Button("Quit",new(84,y+124),new(110,40),()=>GetTree().Quit(),false);
+            LanguageButtons(214,y+124,104,40,8);
         }
         if(Game.Mode==GameMode.Paused)
         {
@@ -554,7 +557,7 @@ public partial class Hud : Control
             Button("Settings",new(w/2-155,h*.40f+126),new(310,48),()=>Game.ShowSettings(true),false);
             Button("Rest and recover",new(w/2-155,h*.40f+187),new(310,48),Game.Retry,false);
             Button("Restart prologue",new(w/2-155,h*.40f+248),new(310,48),Game.Restart,false);
-            Button("Quit game",new(w/2-155,h*.40f+309),new(310,48),()=>GetTree().Quit(),false);
+            Button("Quit game",new(w/2-155,h*.40f+309),new(310,48),Game.Quit,false);
             LanguageButtons(w/2-155,h*.40f+372,98,40,8);
         }
         if(Game.Mode==GameMode.Inventory)

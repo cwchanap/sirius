@@ -39,4 +39,6 @@ public class Growth
         return item.Price>0&&bag.Count(id)<bag.Capacity(id)&&Spend(item.Price)&&bag.Add(id);
     }
     public void Reset(){points.Clear();Stardust=0;}
+    public IReadOnlyDictionary<string,int> Raised=>points;
+    public void Set(IReadOnlyDictionary<string,int> raised,int stardust){points.Clear();foreach(var (id,n) in raised)points[id]=n;Stardust=stardust;}
 }
