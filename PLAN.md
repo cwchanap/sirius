@@ -315,6 +315,13 @@ Plan: the proposal doc in the project's Claude Docs (audit, per-screen keep/remo
 - [x] `StationTest`: S3, S11, S12 and S4 earned from their far sides only, the staff stair's door reached from the plank alone; coming in through S5 reaches only the track bed; the train leaves the bed's way west clear; every reachable place leads back to a Starwell or a door out; with every shortcut open the walks between the Starwells (116–233 m) and the Forecourt's 189 m to Platform 2 within a tenth of the plan's. The self-test walks leg 3, pulls the lever and checks the train's stop in all three languages, and `render_cost.gd` samples platform 2 with the train in.
 - [ ] Metal on the Mac: looks, feel, the render cost of platform 2 with the train in; the boss (HPA-1259), the art and sound (HPA-1256 to HPA-1258), track 3 and B2 come later.
 
+## A save file and Continue (HPA-1303)
+
+- [x] One save, `user://save.json` (`scripts/Save.cs`): the quest stage and scenes heard, what Mio has opened, cleared and reached, the Starwell she last rested at, the patrols she has shut down, the pickups she has taken, her items, stat points and stardust. Written at every Starwell rest, as each scene ends in play, and on quitting from play (the pause menu's Quit game, or closing the window); a quit mid-scene keeps the last checkpoint.
+- [x] The title shows CONTINUE first once there is a save, with New journey a row under it; Continue lays the journey back down and brings Mio back at her Starwell, as a defeat would. A self-test or godot-e2e run keeps its own file, emptied as it starts.
+- [x] `SaveTest` (unit): the JSON round trip, a broken file read as no save, items and points set back whole. The self-test checks the rest's and a scene's saves, the window's close in play and mid-scene, both title layouts, and a Continue from a restarted prologue back into the whole station journey.
+- [ ] Not kept: where she stood (she continues at a Starwell), the dialogue history, and the scouts and drones she shut down since her last rest (a rest brings them back anyway). One slot only, and New journey saves over it at its first checkpoint without asking.
+
 ## A longer opening (開場劇情)
 
 - [x] Rename the cast to the 2026-10-23 name table (Renji, Chiaki, Haruka, Sota, Naomi, Emiko; Mio's family name Minase) in code, both translations, the glossary, voice files and portraits.

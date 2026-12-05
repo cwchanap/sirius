@@ -1,0 +1,37 @@
+using GdUnit4;
+using static GdUnit4.Assertions;
+namespace Hoshikawa.Tests;
+
+// The save file is plain JSON of SaveData: what goes in comes back, and a file that does not parse is no save, not a crash on the title.
+[TestSuite]
+public class SaveTest
+{
+    static SaveData Journey()=>new(Quest.Beyond,4,new[]{"Gate","Rockfall"},new[]{"Main doors","Teahouse ladder"},new[]{"Drying yard"},new[]{"Lobby"},new[]{0,2},new[]{1},
+        new(){["remedy"]=4,["pouch"]=1,["terminal"]=1},new(){["hp"]=2,["atk"]=1},135);
+    [TestCase]
+    public void ASaveReadsBackAsItWasWritten()
+    {
+        var save=Journey();var back=SaveData.FromJson(save.ToJson())!;
+        AssertThat(back.ToJson()).IsEqual(save.ToJson());
+        AssertThat(back.Quest).IsEqual(Quest.Beyond);AssertThat(back.RestedAt).IsEqual(4);AssertThat(back.Opened).ContainsExactly("Main doors","Teahouse ladder");
+        AssertThat(back.Down).ContainsExactly(0,2);AssertThat(back.Items["remedy"]).IsEqual(4);AssertThat(back.Points["hp"]).IsEqual(2);AssertThat(back.Stardust).IsEqual(135);
+    }
+    [TestCase]
+    public void ABrokenFileIsNoSave()
+    {
+        AssertThat(SaveData.FromJson("")).IsNull();
+        AssertThat(SaveData.FromJson("{\"Quest\":")).IsNull();
+        AssertThat(SaveData.FromJson(Journey().ToJson()[..40])).IsNull();
+    }
+    // A load lays its counts and points back over what a fresh prologue starts with, rather than adding to them.
+    [TestCase]
+    public void ItemsAndGrowthAreSetBackWhole()
+    {
+        var bag=new Inventory();bag.Set(Journey().Items);
+        AssertThat(bag.Count("remedy")).IsEqual(4);AssertThat(bag.Count("pouch")).IsEqual(1);AssertThat(bag.Capacity("remedy")).IsEqual(4);
+        AssertThat(bag.Held.Select(i=>i.Id)).ContainsExactly("remedy","pouch","terminal");
+        var growth=new Growth();growth.Stardust=999;growth.Set(Journey().Points,135);
+        AssertThat(growth.Level).IsEqual(4);AssertThat(growth.Points("hp")).IsEqual(2);AssertThat(growth.Stardust).IsEqual(135);
+        AssertThat(new Dictionary<string,int>(growth.Raised)).IsEqual(Journey().Points);
+    }
+}

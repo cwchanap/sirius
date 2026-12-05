@@ -29,4 +29,6 @@ public class Inventory
     public bool Add(string id){if(Count(id)>=Capacity(id))return false;counts[id]=Count(id)+1;return true;}
     public bool Take(string id){if(Count(id)<=0)return false;counts[id]--;return true;}
     public void Fill(string id)=>counts[id]=Capacity(id);
+    public IReadOnlyDictionary<string,int> Counts=>counts;
+    public void Set(IReadOnlyDictionary<string,int> held){counts.Clear();foreach(var (id,n) in held)counts[id]=n;}
 }

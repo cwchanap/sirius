@@ -64,6 +64,8 @@
   "CTRL / ALT  Dodge     TAB  Lock     Q  Skill": "CTRL / ALT  回避     TAB  固定     Q  技",
   "E  Interact    H  Remedy    I  Items    ESC  Pause": "E  調べる    H  薬    I  持ち物    ESC  ポーズ",
   "BEGIN JOURNEY     →": "旅を始める     →",
+  "CONTINUE     →": "旅を続ける     →",
+  "New journey": "新しい旅を始める",
   "Quit": "終了",
   "Resume journey": "旅を続ける",
   "Rest and recover": "休んで回復する",
