@@ -392,6 +392,15 @@ public class StationTest
         }
         var jumped=under.Distinct().ToList();AssertThat(jumped.Count).OverrideFailureMessage(string.Join("; ",jumped.Take(8))).IsEqual(0);
     }
+    // A block on a platform stands on it rather than reaching down past its edge, whose face it shared and flickered against; one on the
+    // track bed, or on no ground, as the signal cabin's base, still runs down into the bed.
+    [TestCase]
+    public void BlocksOutsideStandOnTheirGround()
+    {
+        var onPlatforms=new[]{"Platform doors","Platform 2 fence","Crossing rail","Fallen canopy","Departure signal"};
+        foreach(var b in World.StationBlocks.Where(b=>b.Floor==World.F1&&!World.StationBuilding.Encloses(b.Area)))
+            AssertThat(World.StationFoot(b.Floor,b.Area)).OverrideFailureMessage($"{b.Name} at {b.Area}").IsEqual(onPlatforms.Contains(b.Name)?0:-World.BedDepth);
+    }
     [TestCase]
     public void EveryPlaceLeadsBackToAStarwellOrADoorOut()
     {

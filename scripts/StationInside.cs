@@ -121,9 +121,9 @@ public partial class World
         ("Paid side stair",B1,new(60.5f,35),new(60.5f,28.8f),1.5f),("Underpass stair",B1,new(61,52.8f),new(61,59.2f),1.5f),
         ("West landing stair",F1,new(71.2f,31),new(64.6f,31),1.5f),("West staff stair",F1,new(34,21.8f),new(34,27.4f),1.2f)};
     // What stands in the rooms, solid to its height: the collapses that cut the gallery, the north alley and 2F's north corridor, the
-    // archive's zigzag of stacks, B2's sealed lift and escalator, the main doors' glass beyond their shutter; and outside, from the track bed
-    // up, the fallen canopies across platform 1, the fences and rails that keep Mio off the track bed, platform 2's platform doors, the
-    // signal cabin's base, the departure signal at platform 2's east end, track 1's east rail gate, and the trolley.
+    // archive's zigzag of stacks, B2's sealed lift and escalator, the main doors' glass beyond their shutter; and outside, from the ground
+    // under them up (StationFoot), the fallen canopies across platform 1, the fences and rails that keep Mio off the track bed, platform
+    // 2's platform doors, the signal cabin's base, the departure signal at platform 2's east end, track 1's east rail gate, and the trolley.
     public static readonly (string Name,int Floor,Rect2 Area,float Tall)[] StationBlocks={
         ("Gallery collapse",B1,R(84,3,90,7),Ceiling),("Mall collapse",B1,R(62,-8,66,-4),Ceiling),
         ("Archive stack",B1,R(25.6f,9,26.4f,28),2.8f),("Archive stack",B1,R(29.6f,13,30.4f,32),2.8f),
@@ -252,14 +252,23 @@ public partial class World
     public static Vector2 StationCellMiddle(int i,int j)=>new(StationX0+(i+.5f)*StationCell,StationZ0+(j+.5f)*StationCell);
     // The level of the floor at a place: the track bed's, a ramp's or an old car's where it is not the floor's own.
     public static float StationGround(Vector2 at,int floor){var c=StationCellAt(at);return StationLevels[floor-B1][c.X,c.Y];}
-    // How high a block stands: inside the building, its own height; outside, from under the track bed to its height over the highest
-    // ground under it or a step from it, so a fence on the bed's edge stands as tall over the platform.
+    // How high a block stands: inside the building, its own height; outside, its height over the highest ground under it or a step from
+    // it, so a fence on the bed's edge stands as tall over the platform.
     public static float StationTop(int floor,Rect2 r,float tall)
     {
         if(StationBuilding.Encloses(r))return tall;
         var (i0,j0,i1,j1)=Cells(r.Grow(3*StationCell));float top=-BedDepth;
         for(int i=i0;i<i1;i++)for(int j=j0;j<j1;j++)top=Math.Max(top,StationLevels[floor-B1][i,j]);
         return Math.Min(top+tall,Storey+Ceiling);
+    }
+    // How low a block reaches: inside the building, its floor; outside on 1F, the lowest ground under it, the track bed's where any of
+    // it stands on the bed or on no ground. One standing on a platform's edge and reaching down past it shared the edge's face and flickered.
+    public static float StationFoot(int floor,Rect2 r)
+    {
+        if(StationBuilding.Encloses(r))return 0;if(floor!=F1)return -BedDepth;
+        var (i0,j0,i1,j1)=Cells(r);float foot=0;
+        for(int i=i0;i<i1;i++)for(int j=j0;j<j1;j++){var at=StationCellMiddle(i,j);foot=Math.Min(foot,StationGrounds.Any(g=>g.Area.HasPoint(at))?StationLevels[F1-B1][i,j]:-BedDepth);}
+        return foot;
     }
     // A stair's footprint, and the strips across its top and its foot.
     public static Rect2 StairWell((string Name,int Floor,Vector2 Foot,Vector2 Top,float Half) s)
@@ -368,9 +377,12 @@ public partial class World
         foreach(var s in StationStairs.Where(s=>s.Floor+1==F1&&!StationBuilding.Encloses(StairWell(s))))
         {var (i0,j0,i1,j1)=Cells(StairWell(s).Grow(WallHalf));for(int i=i0;i<i1;i++)for(int j=j0;j<j1;j++)parapet[i,j]=true;}
         foreach(var r in StationRects((i,j)=>Building(i,j)&&f1[i,j]==Rock))Slab("Station wall",r,F1,0,Ceiling,plaster);
-        // Under 2F's own openings outside, the stair up to the footbridge's top, a wall stops at 1F's ceiling.
-        foreach(var r in StationRects((i,j)=>!Building(i,j)&&f1[i,j]==Rock&&!parapet[i,j]&&StationCells[F2-B1][i,j]==Rock))Slab("Shed wall",r,F1,Under,Storey+Ceiling,concrete);
-        foreach(var r in StationRects((i,j)=>!Building(i,j)&&f1[i,j]==Rock&&!parapet[i,j]&&StationCells[F2-B1][i,j]!=Rock))Slab("Shed wall",r,F1,Under,Ceiling,concrete);
+        // A wall rises through 2F to the roof but where 2F is open or lays its own floor and walls, as round the stair up to the
+        // footbridge's top: there it stops at 1F's ceiling, since both built in one place flickered.
+        var f2=StationCells[F2-B1];bool Hollow(int i,int j)=>StationHole.HasPoint(StationCellMiddle(i,j));bool Air(int i,int j)=>CabinOut.HasPoint(StationCellMiddle(i,j));
+        var near=Around((i,j)=>f2[i,j]!=Rock);bool Through(int i,int j)=>f2[i,j]==Rock&&(!near[i,j]||Air(i,j));
+        foreach(var r in StationRects((i,j)=>!Building(i,j)&&f1[i,j]==Rock&&!parapet[i,j]&&Through(i,j)))Slab("Shed wall",r,F1,Under,Storey+Ceiling,concrete);
+        foreach(var r in StationRects((i,j)=>!Building(i,j)&&f1[i,j]==Rock&&!parapet[i,j]&&!Through(i,j)))Slab("Shed wall",r,F1,Under,Ceiling,concrete);
         foreach(var r in StationRects((i,j)=>!Building(i,j)&&f1[i,j]==Rock&&parapet[i,j]))Slab("Parapet",r,F1,Under,Railing,concrete);
         foreach(var r in StationRects((i,j)=>Building(i,j)&&f1[i,j]!=Hole))Slab("Station floor",r,F1,-.4f,0,tiles);
         foreach(var (name,r,west,east) in StationGrounds)
@@ -382,8 +394,9 @@ public partial class World
                 foreach(var q in cut?StationRects((i,j)=>i>=i0&&i<i1&&j>=j0&&j<j1&&f1[i,j]!=Hole):new List<Rect2>{r})Slab(name,q,F1,Under,west,west<0?ballast:concrete);
                 continue;
             }
-            // A ramp, its slab pitched from its west end up to its east, on fillers stepped under it so nothing walks beneath.
-            float rise=east-west,run=r.Size.X;Box(root,name,At(r,(west+east)/2-.2f,F1),new(Mathf.Sqrt(run*run+rise*rise),.4f,r.Size.Y),concrete,true).Rotation=new(0,0,Mathf.Atan2(rise,run));
+            // A ramp, its slab pitched from its west end up to its east, on fillers stepped under it so nothing walks beneath; it is set down
+            // along its tilt, since set straight down its walk stopped short of the platform and left a dark slot.
+            float rise=east-west,run=r.Size.X,a=Mathf.Atan2(rise,run);Box(root,name,At(r,(west+east)/2-.2f*Mathf.Cos(a),F1)+Vector3.Right*.2f*Mathf.Sin(a),new(Mathf.Sqrt(run*run+rise*rise),.4f,r.Size.Y),concrete,true).Rotation=new(0,0,a);
             for(int k=0;k<4;k++)Slab(name+" fill",R(r.Position.X+k*run/4,r.Position.Y,r.Position.X+(k+1)*run/4,r.End.Y),F1,Under,west+rise*k/4,concrete);
         }
         // The old tracks' rails and sleepers on the bed, under track 1's old train and along tracks 2 and 3.
@@ -395,8 +408,7 @@ public partial class World
         // 2F: its walls, but for the railings round the open well, and its floor, but over the well, the stair wells, the corridor's
         // unrailed hole and the rotten floors; outside, the footbridge and the stair up to it, the west gallery and the signal cabin, open
         // to the air at its east door, under one roof over the whole shed.
-        var f2=StationCells[F2-B1];bool Hollow(int i,int j)=>StationHole.HasPoint(StationCellMiddle(i,j));bool Air(int i,int j)=>CabinOut.HasPoint(StationCellMiddle(i,j));
-        var near=Around((i,j)=>f2[i,j]!=Rock);var well=Around((i,j)=>f2[i,j]==Drop&&!Hollow(i,j));
+        var well=Around((i,j)=>f2[i,j]==Drop&&!Hollow(i,j));
         foreach(var r in StationRects((i,j)=>f2[i,j]==Rock&&(Building(i,j)||near[i,j])&&!well[i,j]&&!Air(i,j)))Slab("Station wall",r,F2,0,Ceiling,plaster);
         foreach(var r in StationRects((i,j)=>f2[i,j]==Rock&&well[i,j]))Slab("Railing",r,F2,0,Railing,plaster);
         foreach(var r in StationRects((i,j)=>f2[i,j]!=Hole&&f2[i,j]!=Drop&&f2[i,j]!=Rotten&&(Building(i,j)||near[i,j])&&!Hollow(i,j)&&!Air(i,j)))Slab("Station floor",r,F2,-.4f,0,tiles);
@@ -410,7 +422,7 @@ public partial class World
         }
         foreach(var (name,f,r,tall) in StationBlocks)
         {
-            bool outside=!StationBuilding.Encloses(r);float y0=outside?Under:0,y1=StationTop(f,r,tall);
+            float y0=StationFoot(f,r),y1=StationTop(f,r,tall);if(y0<=-BedDepth)y0=Under;
             if(name.StartsWith("B2"))
             {
                 // City power, sealed: the lit shutter the occupied city keeps on its own doors.
@@ -496,7 +508,8 @@ public partial class World
         var lever=new Part(LeverName,"lever",pivot,StationPoint(LeverAt,F2),StationPoint(LeverAt,F2),-.5f,.5f,Mathf.Pi/2);lever.Swing(lever.Closed);Parts.Add(lever);
         // S4, the cabin's stair, stood on end over its door until the lever is pulled and Mio lets it down.
         Stair(CabinStairName,"stair",StationPoint(CabinStairTop,F2),StationPoint(CabinStairFoot,F1),-Mathf.Pi/2,StationPoint(CabinStairFrom,F2),root);
-        // The boss room's grilles, raised over its ways out: a bottom rail, a top rail and bars, between two posts and under a beam.
+        // The boss room's grilles, raised over its ways out: a bottom rail, a top rail and bars, between two posts and under a beam. The
+        // posts stand 5 cm proud of the platform doors and the fence they are set in; flush with them, they flickered.
         foreach(var (name,r) in Grilles)
         {
             bool alongZ=r.Size.Y>r.Size.X;float width=Math.Max(r.Size.X,r.Size.Y);var mid=r.GetCenter();
@@ -506,9 +519,9 @@ public partial class World
             for(float s=.25f-width/2;s<width/2;s+=.3f)bars.Add((new(0,1.6f,s),new(.06f,3.2f,.06f)));
             grille.AddChild(Combined("Grille bars",rust,bars.ToArray()));
             var part=new Part(name,"grille",grille,grille.Position,Open:GrilleRaise,Yaw:grille.Rotation.Y);grille.Position+=Vector3.Up*part.Open;grille.CollisionLayer=0;Parts.Add(part);
-            var along=alongZ?new Vector2(0,width/2+.15f):new Vector2(width/2+.15f,0);
+            var along=alongZ?new Vector2(0,width/2+.1f):new Vector2(width/2+.1f,0);
             foreach(var end in new[]{mid-along,mid+along})Slab(name+" post",R(end.X-.15f,end.Y-.15f,end.X+.15f,end.Y+.15f),F1,0,GrilleRaise+3.5f,dark,false);
-            Slab(name+" beam",alongZ?R(mid.X-.15f,r.Position.Y-.3f,mid.X+.15f,r.End.Y+.3f):R(r.Position.X-.3f,mid.Y-.15f,r.End.X+.3f,mid.Y+.15f),F1,GrilleRaise+3.2f,GrilleRaise+3.5f,dark,false);
+            Slab(name+" beam",alongZ?R(mid.X-.15f,r.Position.Y-.25f,mid.X+.15f,r.End.Y+.25f):R(r.Position.X-.25f,mid.Y-.15f,r.End.X+.25f,mid.Y+.15f),F1,GrilleRaise+3.2f,GrilleRaise+3.5f,dark,false);
         }
         // Sota's brother's bag, left in lost and found.
         Box(root,"Sota's brother's bag",StationPoint(BagAt,F2)+Vector3.Up*.18f,new(.7f,.36f,.42f),Mat(new("4f6a8a")),false);
