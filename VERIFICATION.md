@@ -1,5 +1,13 @@
 # MVP verification
 
+## Respawn after resting at Hoshikawa's well — 2026-12-05
+
+Linear HPA-1302: `Game.RestedAt` was 0 both before any rest and after a rest at Hoshikawa's well (`SavePoints[0]`), and `Player.Respawn()` read 0 as never rested, so a defeat after resting there brought Mio back in the street at (0, 31), about 7 m from the well. `RestedAt` is now null until she first rests, and `Restart()` sets it back to null.
+
+- **Self-test:** a new check rests at Hoshikawa's well, defeats Mio and retries: she comes back at (−3.2, 26), 2 m south of the well like every other Starwell's respawn, with BACK AT THE VILLAGE. With the old rule put back in a copy (`RestedAt > 0`) it fails with Mio at (0, 0.0009, 31); with the fix it passes. 1,135 checks pass headless (cloud, `--fixed-fps 60`) in English, Japanese and Traditional Chinese. The existing check that a defeat before any rest comes back in the street now reads `RestedAt == null`.
+- **Unit tests:** 127 pass (cloud).
+- **Not yet:** a Metal run on the Mac.
+
 ## Hoshikawa Station, inside part 3: leg 3, the signal cabin and the boss room's shell — 2026-12-04
 
 Linear HPA-1255: leg 3 from Platform 2's Starwell, down the stair beside it to the underpass (a cable drum rolling up it) and up to the paid side and S3, the staff gate; up to 2F's west half, which the fire shutter keeps from the east: the staff corridor and its hole, too long for a running jump, the back corridor, the west balcony, the holding hall's lock-in fight, lost and found and Sota's brother's bag, the dispatcher's office and its rotten floor, S11's plank pushed across the hole from its west end, the staff door raised from the plank and the staff stair down to S12 into the waiting room; and the west gallery, with its rotten plank over the track bed, to the signal cabin over platform 2's west end. Its lever turns the departure signal red, calls platform 2's three robots away, opens S5 and track 2's rail gates, unbars S4 and brings the city's freight train (a locomotive and 11 wagons, placeholder boxes) in on track 2. TO BE CONTINUED shows at car 11 once the train has stopped, where the objective points. Platform 2's three grilles, the boss room's shell, are built raised for the boss ticket. Built in the cloud container (Godot 4.6.2 mono, headless and software Vulkan) on main after HPA-1254; placeholder boxes and existing models, as legs 1 and 2.

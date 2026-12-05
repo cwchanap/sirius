@@ -15,8 +15,8 @@ public partial class Game : Node3D
     // The three the relay mission counts; the scouts and drones are extra.
     // The relay road's patrols, the three the first day's mission counts; Tunnel Mountain's are not.
     public IEnumerable<Enemy> Patrols=>Enemies.Where(e=>e.Kind==Enemy.Patrol&&!e.Maze);
-    // The Starwell Mio last rested at, a row of World.SavePoints, where a defeat brings her back.
-    public int RestedAt;
+    // The Starwell Mio last rested at, a row of World.SavePoints, where a defeat brings her back; null until she first rests.
+    public int? RestedAt;
     public readonly HashSet<string> Opened=new();
     private Tween? opening;
     public Enemy? Locked;
@@ -257,12 +257,12 @@ public partial class Game : Node3D
         // The checkpoint's first visible frame follows her at once, and the region it stands in is already the one the frame reads, so the
         // checkpoint's toast is not replaced by a region change from wherever she fell.
         cameraRig.Position=Player.GlobalPosition+Vector3.Up*1.35f;previousRegion=Region;
-        var at=Hoshikawa.World.SavePoints[RestedAt].At;Toast(Hoshikawa.World.InMaze(at.X,at.Y)||Hoshikawa.World.InsideStation(at.X,at.Y)?"BACK AT THE STARWELL":"BACK AT THE VILLAGE");
+        Toast(RestedAt is int i&&Hoshikawa.World.SavePoints[i].At is var at&&(Hoshikawa.World.InMaze(at.X,at.Y)||Hoshikawa.World.InsideStation(at.X,at.Y))?"BACK AT THE STARWELL":"BACK AT THE VILLAGE");
     }
     public void Restart()
     {
         QuestStage=Quest.Renji;Heard.Clear();Log.Clear();Reached.Clear();foreach(var e in Enemies)e.Reset();
-        opening?.Kill();Opened.Clear();Cleared.Clear();RestedAt=0;foreach(var s in World.Parts.Where(p=>p.Shortcut))s.Swing(s.Closed);ResetStation(false);World.ClearRockfall(false);
+        opening?.Kill();Opened.Clear();Cleared.Clear();RestedAt=null;foreach(var s in World.Parts.Where(p=>p.Shortcut))s.Swing(s.Closed);ResetStation(false);World.ClearRockfall(false);
         foreach(var pickup in World.Pickups)pickup.Node.Visible=true;Player.Inventory.Reset();
         Player.Growth.Reset();
         Retry();PlaceCast();Opening();
