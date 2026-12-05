@@ -80,9 +80,10 @@ public partial class World
     // the platform office. And the air outside the signal cabin's east door, where S4 hangs: no wall and no floor.
     public static readonly Rect2 StationHole=R(30,28.4f,36.6f,32.6f),CabinOut=R(8.4f,58.4f,8.8f,60.6f);
     // Rotten floors, which give way as Tunnel Mountain's planks do, Size their reach: the dispatcher's office's over the platform office,
-    // and the west gallery's plank over the track bed.
-    public static readonly (string Name,int Floor,Rect2 Area,float Size)[] StationRotten={("Dispatcher's rotten floor",F2,R(20.6f,22.8f,23,25.2f),1.2f),
-        ("Gallery rotten plank",F2,R(2.4f,47.9f,5.6f,49.1f),1.2f)};
+    // and the west gallery's plank over the track bed. The reach takes in every corner Mio's middle can stand over, the gallery's at its
+    // walls too, so no edge of one bears her.
+    public static readonly (string Name,int Floor,Rect2 Area,float Size)[] StationRotten={("Dispatcher's rotten floor",F2,R(20.6f,22.8f,23,25.2f),1.7f),
+        ("Gallery rotten plank",F2,R(2.4f,47.9f,5.6f,49.1f),1.5f)};
     // Outside the building, on 1F, laid as they stand with their level at their west and east ends: the track bed, BedDepth below the
     // platforms, which Mio cannot climb out of but by platform 1's west ramp, the platforms and the staff crossing's boards over the bed,
     // the platform's edge under the old train's step, and the tunnel mouths the tracks run out through, dark past the grid's ends.
@@ -489,7 +490,7 @@ public partial class World
         }
         // The signal cabin's lever frame and its row of levers, and the one Mio pulls, a Part that turns about its foot.
         Slab("Lever frame",R(LeverAt.X-.5f,LeverAt.Y-1.6f,LeverAt.X+.3f,LeverAt.Y+1.6f),F2,0,.8f,steel);
-        foreach(float s in new[]{-1.2f,-.6f,.6f,1.2f})Box(root,"Signal lever",StationPoint(LeverAt.X-.1f,LeverAt.Y+s,F2)+Vector3.Up*1.3f,new(.07f,1,.07f),steel).Rotation=new(0,0,-.5f);
+        foreach(float s in new[]{-1.2f,-.6f,.6f,1.2f})Box(root,"Spare lever",StationPoint(LeverAt.X-.1f,LeverAt.Y+s,F2)+Vector3.Up*1.3f,new(.07f,1,.07f),steel).Rotation=new(0,0,-.5f);
         var pivot=new Node3D{Name=LeverName,Position=StationPoint(LeverAt.X-.1f,LeverAt.Y,F2)+Vector3.Up*.8f};root.AddChild(pivot);
         pivot.AddChild(Combined("Lever",Mat(new("b8412f"),.35f),(new(0,.55f,0),new(.08f,1.1f,.08f)),(new(0,1.1f,0),new(.18f,.08f,.08f))));
         var lever=new Part(LeverName,"lever",pivot,StationPoint(LeverAt,F2),StationPoint(LeverAt,F2),-.5f,.5f,Mathf.Pi/2);lever.Swing(lever.Closed);Parts.Add(lever);

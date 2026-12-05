@@ -2329,6 +2329,8 @@ public static class IntegrationCheck
         Check(g.Sprung.Contains("Gallery rotten plank")&&Standing(F2)&&!PartNamed("Gallery rotten plank").Body.Visible,$"at a run she is over the gallery's rotten plank before it drops away behind her {Spot()}");
         g.Arm();Place(g.Player,Inside(4,46,F2));await Frames(5);await WalkTo(StationPlan(new(4,50)),false);await Frames(80);
         Check(g.Player.IsOnFloor()&&Math.Abs(g.Player.GlobalPosition.Y-trackBed)<.3f,$"walking, she goes through it to the track bed below {Spot()}");
+        g.Arm();Place(g.Player,Inside(2.72f,46,F2));await Frames(5);await WalkTo(StationPlan(new(2.72f,50)),false);await Frames(80);
+        Check(g.Player.IsOnFloor()&&Math.Abs(g.Player.GlobalPosition.Y-trackBed)<.3f,$"and along the gallery's wall, over the plank's end, just the same {Spot()}");
         g.Arm();Place(g.Player,Inside(4,50.4f,F2));await Frames(5);
         // The signal cabin: S4 stands on end in its east door until the lever is pulled.
         await Through((4,54));Check(Standing(F2)&&RoomHere()=="Signal cabin",$"into the signal cabin over platform 2's west end {Spot()}");
