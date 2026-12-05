@@ -66,13 +66,13 @@ public partial class World
         foreach(var p in feet)
         {
             var g=By(p.X);float k=g.Randf(),a=g.Randf(),b=g.Randf(),c=g.Randf();if(k>.46f)continue;
-            var q=new Vector2(p.X,p.Z)+Toward(p,1)*(k>.36f?.6f:.1f+.45f*a)+Vector2.FromAngle(c*Mathf.Tau)*.25f;if(Slope(q)>(k>.36f?1:1.3f)||k>.36f&&Gap(q.X,q.Y)<3||Cape(q.X,q.Y)>0)continue;
+            var q=new Vector2(p.X,p.Z)+Toward(p,1)*(k>.36f?.6f:.1f+.45f*a)+Vector2.FromAngle(c*Mathf.Tau)*.25f;if(!Wild(q.X,q.Y)||Slope(q)>(k>.36f?1:1.3f)||k>.36f&&Gap(q.X,q.Y)<3||Cape(q.X,q.Y)>0)continue;
             if(k>.36f)bushes.Add((At(q),.45f+.4f*b,c*Mathf.Tau,a<.5f?"shrub_a":"shrub_b"));else if(k<.15f)ferns.Add((At(q),.5f+.45f*b));else clumps.Add((At(q),.4f+.5f*b));
         }
         foreach(var p in brows)
         {
             var g=By(p.X);float k=g.Randf(),a=g.Randf(),b=g.Randf();if(k>.4f)continue;
-            var q=new Vector2(p.X,p.Z)+Toward(p,-1)*(.4f+.5f*a);if(Level(q)&&(Cape(q.X,q.Y)<=0||p.Y>WaterLevel+5))fringe.Add((At(q),.35f+.45f*b));
+            var q=new Vector2(p.X,p.Z)+Toward(p,-1)*(.4f+.5f*a);if(Wild(q.X,q.Y)&&Level(q)&&(Cape(q.X,q.Y)<=0||p.Y>WaterLevel+5))fringe.Add((At(q),.35f+.45f*b));
         }
         // Ferns under the cedars, zelkovas and bamboo.
         foreach(var (at,radius,litter) in crowns)

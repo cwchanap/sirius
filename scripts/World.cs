@@ -295,7 +295,7 @@ public partial class World : Node3D
     private Material PropMaterial(string name)
     {
         if(!propMaterials.TryGetValue(name,out var m))
-            propMaterials[name]=m=name switch{"cedar"=>VillageAtlas(new(1,0),Vector2.One,new(1.55f,1.5f,1.45f)),"stone"=>stone,
+            propMaterials[name]=m=name switch{"cedar"=>VillageAtlas(new(1,0),Vector2.One,new(1.55f,1.5f,1.45f)),"stone"=>boulder,
                 "straw"=>Mat(new("d6bd78")),"leaf"=>Mat(new("8eaa63")),"leaf_dark"=>Mat(new("728f60")),"root"=>Mat(new("ebe5d3")),_=>TreeMaterial(name)};
         return m;
     }
