@@ -44,6 +44,8 @@ public partial class World
     public static readonly (Vector2 Centre,float Width,float Depth,float Band) ForecourtEllipse=(new(478,-63),42,22,4);
     public static readonly Vector2 SignalRoster=new(618,-158.55f);
     public MeshInstance3D StationDoorBar=null!;
+    // S5's leaf outside, shut or swung open as the lever inside has left the old line's gate (Game.ShowStation).
+    public MeshInstance3D S5Shut=null!,S5Open=null!;
     // The gantry's cell stands this far over the yard; its ramp climbs from the foot to the bridge's south edge in 10.75 m, 29.6 degrees,
     // its top a tenth over the deck so she steps down onto it rather than into the deck's face.
     public const float CraneRise=6,CraneRampRun=10.75f,CraneRampRise=6.1f;
@@ -428,14 +430,22 @@ public partial class World
         // six metres over the yard, so only the way up the ramp reaches it.
         Cell(GarageCell);Cell(CraneCell,CraneDeck);
         // Every footprint is one collider of its own, seated on the lowest ground under it and reaching its own height over the highest,
-        // and the one its test blocks. S5's leaf stays unmerged under its body; S1's is its gate Part's, below.
+        // and the one its test blocks. S5's leaf stays unmerged under its body, so it can show open; S1's is its gate Part's, below.
         foreach(var o in StationObstacles)
         {
             if(o.Gate)continue;
             var (low,high)=StationFootprint(o);float tall=(high-low)+o.High;
             var body=new StaticBody3D{Name="Station footprint "+o.Name,Position=new(o.At.X,low+tall/2,o.At.Y),CollisionMask=0};AddChild(body);
             body.AddChild(new CollisionShape3D{Shape=new BoxShape3D{Size=new(o.Size.X,tall,o.Size.Y)}});
-            if(o.Name==S5Name)body.AddChild(new MeshInstance3D{Mesh=new BoxMesh{Size=new(o.Size.X,tall,o.Size.Y)},MaterialOverride=Mat(new("5c4a36"))});
+            if(o.Name==S5Name)
+            {
+                // Swung open, the leaf lies back east along the cutting's north foot from its north post, its top level with the shut leaf's
+                // and reaching down to the ground falling away under it; it stands where the gate's footprint keeps Mio out.
+                var leaf=Mat(new("5c4a36"));var swung=StationFootprint(new(S5Name,new(o.At.X+o.Size.X/2+o.Size.Y/2,o.At.Y-o.Size.Y/2+o.Size.X/2),new(o.Size.Y,o.Size.X),0));
+                float top=low+tall;body.AddChild(S5Shut=new MeshInstance3D{Name="Leaf",Mesh=new BoxMesh{Size=new(o.Size.X,tall,o.Size.Y)},MaterialOverride=leaf});
+                body.AddChild(S5Open=Combined("Leaf open",leaf,(new(o.Size.X/2+o.Size.Y/2,(top+swung.Low)/2-(low+tall/2),-o.Size.Y/2+o.Size.X/2),new(o.Size.Y,top-swung.Low,o.Size.X))));
+                S5Open.Visible=false;
+            }
             else if(o.Name!="Station building"&&o.Name!="Clock tower"&&!o.Name.StartsWith("Parcels bay"))Box(this,"Station "+o.Name,new(o.At.X,low+tall/2,o.At.Y),new(o.Size.X,tall,o.Size.Y),
                 o.Name.Contains("fence")||o.Name.Contains("wall")||o.Name.Contains("strip")?Mat(new("6b625a")):o.Name.StartsWith("Dead bus")?Mat(new("7d5a44")):o.Name.StartsWith("Wagon")?Mat(new("5b4434")):o.Name.StartsWith("Gantry leg")?steel:stone);
         }

@@ -86,7 +86,8 @@ func run():
 	mio.velocity=Vector3.ZERO
 	await process_frame
 	game.call("Interact")
-	for i in range(int(16*60)+30): await process_frame
+	# The rail gates swing open over 2.4 s before the train starts its 16 s run.
+	for i in range(int((2.4+16)*60)+30): await process_frame
 	assert(game.get("TrainShare")>=1.0,"the train is not in")
 	mio.position=Vector3(2040,300.1,-2057)
 	mio.velocity=Vector3.ZERO

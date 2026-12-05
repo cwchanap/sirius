@@ -2343,6 +2343,11 @@ public static class IntegrationCheck
         Check(g.LeverPulled&&Down(signalLever)&&g.ToastTitle=="THE DEPARTURE SIGNAL TURNS RED"&&g.World.SignalRed.Visible&&!g.World.SignalGreen.Visible
             &&platformRobots.Length==3&&platformRobots.All(e=>e.Gone&&!e.Visible&&!g.Targetable(e))&&g.Objective=="Go to the freight train"&&g.ObjectivePosition==Hoshikawa.World.StationPoint(Hoshikawa.World.TrainEnd,F1),
             "she pulls it: the departure signal turns red, platform 2's robots leave and the objective turns to the freight train");
+        // The train waits for the rail gates: it starts only once track 2's west gate has swung open, short of which its head starts.
+        var westGate=railGates.Single(p=>p.Name=="Track 2 west gate");var waiting=g.TrainShare==0&&!Down(westGate);
+        for(int i=0;i<240&&g.TrainShare==0;i++)await Frames(1);var headX=Hoshikawa.World.StationFrame(Hoshikawa.World.TrainAt(g.TrainShare)).X+Hoshikawa.World.TrainCars.Max(c=>c.X1);
+        Check(waiting&&g.TrainShare>0&&Down(westGate)&&headX<Hoshikawa.World.StationFrame(westGate.Body.GlobalPosition).X,
+            $"the train waits while the rail gates swing and starts once track 2's west gate stands open, its head still short of it (x {headX:F1})");
         var coming=g.TrainShare;g.SetPaused(true);await Frames(30);var paused=g.TrainShare;g.SetPaused(false);await Frames(2);
         Check(coming>0&&coming<1&&paused==coming&&g.TrainShare>coming,$"the train comes on while she plays and waits while the game is paused ({coming:F3}, {paused:F3})");
         for(int i=0;i<(int)(Hoshikawa.World.TrainTime*60)+120&&g.TrainShare<1;i++)await Frames(1);await Frames(2);
@@ -2376,6 +2381,10 @@ public static class IntegrationCheck
         g.Interact();await Frames(5);
         Check(!g.InsideStation&&g.World.Visible&&!g.Station.Visible&&g.Player.IsOnFloor()&&new Vector2(g.Player.GlobalPosition.X,g.Player.GlobalPosition.Z).DistanceTo(oldLine.Out)<.5f&&g.Region==Hoshikawa.World.StationName,
             $"through it she comes out on the old line, clear of its gate {g.Player.GlobalPosition}");
+        var swung=g.World.S5Open.GlobalTransform*g.World.S5Open.GetAabb();var shutLeaf=g.World.S5Shut.GlobalTransform*g.World.S5Shut.GetAabb();
+        Check(!g.World.S5Shut.Visible&&g.World.S5Open.IsVisibleInTree()&&swung.Position.X>shutLeaf.End.X-.01f&&swung.Position.Y<=Hoshikawa.World.Height(swung.End.X,swung.GetCenter().Z)
+            &&Math.Abs(swung.End.Y-shutLeaf.End.Y)<.01f,
+            "where its leaf stands swung back east along the cutting, level with the shut leaf's top and down to the ground");
         await WalkTo(oldLine.Door+(oldLine.Out-oldLine.Door).Normalized()*1.6f);
         Check(g.Interaction()==("",Localization.T("OLD LINE GATE")),"from the old line the open gate leads back in");
         await Tap(Key.E);await Frames(8);
@@ -2414,7 +2423,7 @@ public static class IntegrationCheck
         Check(g.QuestStage==0&&g.Enemies.All(e=>!e.Dead)&&g.Player.Health==100&&yui.Body.GlobalPosition.DistanceTo(new(Hoshikawa.World.YuiGate.X,yui.Body.GlobalPosition.Y,Hoshikawa.World.YuiGate.Z))<.01f
             &&sota.GlobalPosition.DistanceTo(sotaHome)<.01f&&renji.GlobalPosition.DistanceTo(new(-5.2f,renji.GlobalPosition.Y,11))<.01f&&g.Actor("Renji").Visual.Clip=="work"&&g.World.Rockfall.All(n=>n.Visible&&(n is not StaticBody3D b||b.CollisionLayer==1))&&g.World.RockfallSign.All(l=>l.Text==World.ClosedSign),
             "restart restores a fresh playable mission, Yui back at Mio's gate, Renji at his bench, Sota at home and the station road closed");chaser.SetPhysicsProcess(false);
-        Check(g.World.StationDoorBar.Visible,"and the station's main doors are barred again outside");
+        Check(g.World.StationDoorBar.Visible&&g.World.S5Shut.Visible&&!g.World.S5Open.Visible,"and the station's main doors are barred again outside and S5's leaf shut across the old line");
         Check(!g.LeverPulled&&Shut(signalLever)&&g.TrainShare==0&&!g.World.Train.Visible&&g.World.Train.CollisionLayer==0&&g.World.SignalGreen.Visible&&!g.World.SignalRed.Visible
             &&platformRobots.All(e=>!e.Gone)&&!g.Cleared.Contains("Holding hall"),
             "and the signal cabin's lever back, the freight train gone, the signal green, platform 2's robots back and the holding hall's guards to fight again");
