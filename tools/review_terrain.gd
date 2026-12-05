@@ -98,6 +98,12 @@ func review():
 		["station-air",Vector2(508,-64),Vector2(.2,-1),70.0,60.0,0.0],
 		["down",Vector2(-30,44),Vector2(0,-1),.01,16.0,0.0],
 		["valley",Vector2(0,31),Vector2(-.75,.84),42.0,26.0,0.0]]
+	var names=views.map(func(v): return v[0])
+	for name in only:
+		if not names.has(name):
+			push_error("TERRAIN_REVIEW_UNKNOWN "+name)
+			quit(1)
+			return
 	var mio=game.get_node("Mio")
 	for view in views:
 		if only.size()>0 and not only.has(view[0]): continue
