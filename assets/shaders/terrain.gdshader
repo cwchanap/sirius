@@ -134,12 +134,14 @@ void fragment() {
     ROUGHNESS=mix(.95,.45,wet*wet);
     // Relief without normal maps on the rock, the scree and the road: the painted ground's own light and dark read as height, and its
     // screen-space slope tilts the normal (Mikkelsen's bump mapping of unparametrized surfaces). The turf has none, which only speckled
-    // it, and it fades with distance, where it would shimmer.
+    // it, and it fades with distance, where it would shimmer. The derivatives are taken outside the branch: a quad's fragments can
+    // disagree on it where the road or the rock meets the turf, and a derivative is undefined unless all four reach it.
     float relief=max(rocky*.05,max(worn*.03,scree*.05))*(1.0-smoothstep(.1,.5,far));
+    float height=dot(ALBEDO,vec3(.3,.5,.2))*relief,hx=dFdx(height),hy=dFdy(height);
+    vec3 sx=dFdx(VERTEX),sy=dFdy(VERTEX);
     if(relief>0.0){
-        float height=dot(ALBEDO,vec3(.3,.5,.2))*relief;
-        vec3 sx=dFdx(VERTEX),sy=dFdy(VERTEX),up=normalize(NORMAL),r1=cross(sy,up),r2=cross(up,sx);
+        vec3 up=normalize(NORMAL),r1=cross(sy,up),r2=cross(up,sx);
         float det=dot(sx,r1);
-        NORMAL=normalize(abs(det)*up-sign(det)*(dFdx(height)*r1+dFdy(height)*r2));
+        NORMAL=normalize(abs(det)*up-sign(det)*(hx*r1+hy*r2));
     }
 }
