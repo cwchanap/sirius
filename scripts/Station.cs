@@ -42,8 +42,9 @@ public partial class Game
         1=>Hoshikawa.World.StationPoint(Hoshikawa.World.GrandStairFoot,Hoshikawa.World.F1),2=>Hoshikawa.World.StationPoint(Hoshikawa.World.PlatformWell,Hoshikawa.World.F1),
         3=>Hoshikawa.World.StationPoint(Hoshikawa.World.UnderpassMouth,Hoshikawa.World.F1),4=>Hoshikawa.World.StationPoint(Hoshikawa.World.LeverAt,Hoshikawa.World.F2),
         _=>Hoshikawa.World.StationPoint(Hoshikawa.World.TrainEnd,Hoshikawa.World.F1)};
-    private void StationProgress()
+    private void StationProgress(float dt)
     {
+        if(arriving){PlaceTrain(Math.Min(1,TrainShare+dt/Hoshikawa.World.TrainTime));arriving=TrainShare<1;}
         if(!InsideStation)return;
         var p=Player.GlobalPosition;if(SavePointHere is var here and >=0)Reached.Add(Hoshikawa.World.SavePoints[here].Place);
         if(Hoshikawa.World.StationRoomAt(Hoshikawa.World.StationFrame(p),Hoshikawa.World.StationFloor(p))?.Name=="Underpass")Reached.Add("Underpass");
@@ -54,16 +55,18 @@ public partial class Game
     // stopped, until a restart.
     public bool LeverPulled=>Opened.Contains(Hoshikawa.World.LeverName);
     public float TrainShare{get;private set;}
-    private Tween? arrival;
+    private bool arriving;
+    // The rail gates' swing, apart from opening, which S4 takes over within it: a restart stops both.
+    private Tween? railing;
     private void PullLever(World.Part lever)
     {
-        Opened.Add(lever.Name);opening=CreateTween().SetParallel();
-        opening.TweenMethod(Callable.From<float>(lever.Swing),lever.Closed,lever.Open,.5f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        Opened.Add(lever.Name);railing=CreateTween().SetParallel();
+        railing.TweenMethod(Callable.From<float>(lever.Swing),lever.Closed,lever.Open,.5f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
         foreach(var gate in World.Parts.Where(p=>p.Kind=="rail"))
-        {Opened.Add(gate.Name);opening.TweenMethod(Callable.From<float>(gate.Swing),gate.Closed,gate.Open,2.4f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);}
+        {Opened.Add(gate.Name);railing.TweenMethod(Callable.From<float>(gate.Swing),gate.Closed,gate.Open,2.4f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);}
         Signal(true);foreach(var e in Enemies.Where(e=>!e.Gone&&OnPlatform2(e.Home)))e.Leave();
         Sound("slam");CameraShake=.2f;Toast("THE DEPARTURE SIGNAL TURNS RED",seconds:4);
-        arrival?.Kill();arrival=CreateTween();arrival.TweenMethod(Callable.From<float>(PlaceTrain),0f,1f,Hoshikawa.World.TrainTime);
+        arriving=true;
     }
     private static bool OnPlatform2(Vector3 p)=>Hoshikawa.World.InsideStation(p.X,p.Z)&&Hoshikawa.World.StationFloor(p)==Hoshikawa.World.F1&&Hoshikawa.World.BossRoom.HasPoint(Hoshikawa.World.StationFrame(p));
     private void Signal(bool red){World.SignalGreen.Visible=!red;World.SignalRed.Visible=red;}
@@ -80,7 +83,7 @@ public partial class Game
     // Back as the lever left it after a defeat or a rest; as built after a restart.
     private void ResetStation(bool keep)
     {
-        arrival?.Kill();Signal(keep&&LeverPulled);PlaceTrain(keep&&LeverPulled?1:0);if(!keep)continued=false;
+        arriving=false;Signal(keep&&LeverPulled);PlaceTrain(keep&&LeverPulled?1:0);if(!keep){continued=false;railing?.Kill();}
     }
     // The floor under p: the valley's ground outside, and inside the station the first floor a ray meets below p.
     public float Floor(Vector3 p)

@@ -202,8 +202,8 @@ public partial class Game : Node3D
             }
             if(Locked!=null&&(Locked.Dead||Locked.GlobalPosition.DistanceTo(Player.GlobalPosition)>22||!SameFloor(Locked)))Locked=null;
             // Inside, the places she reaches move the objective on, and the station ends, for now, at the freight train once the lever has
-            // brought it in.
-            StationProgress();
+            // brought it in, which comes on only while she plays.
+            StationProgress(dt);
             Traps(dt);Cull();
             if(Locked!=null)
             {var to=Locked.GlobalPosition-Player.GlobalPosition;CameraYaw=Mathf.LerpAngle(CameraYaw,Mathf.Atan2(-to.X,-to.Z),dt*3.8f);}
@@ -433,8 +433,10 @@ public partial class Game : Node3D
         var r=World.Residents.MinBy(r=>r.Body.GlobalPosition.DistanceTo(Player.GlobalPosition));
         return r.Body.GlobalPosition.DistanceTo(Player.GlobalPosition)<3.1f?r:null;
     }
-    // The rail gates are the lever's to open, and S4 is let down only once it is pulled.
-    private World.Part? ShortcutHere()=>World.Parts.FirstOrDefault(s=>s.Shortcut&&s.Kind!="rail"&&!Opened.Contains(s.Name)&&(s.Name!=Hoshikawa.World.CabinStairName||LeverPulled)&&(s.From.DistanceTo(Player.GlobalPosition)<2.2f||s.OneWay&&s.To.DistanceTo(Player.GlobalPosition)<2.2f));
+    // The rail gates are the lever's to open, S4 is let down only once it is pulled, and the staff door, over the hole, is raised only from
+    // the plank, not from a jump across.
+    private World.Part? ShortcutHere()=>World.Parts.FirstOrDefault(s=>s.Shortcut&&s.Kind!="rail"&&!Opened.Contains(s.Name)&&(s.Name!=Hoshikawa.World.CabinStairName||LeverPulled)
+        &&(s.Name!=Hoshikawa.World.StaffDoorName||Opened.Contains(Hoshikawa.World.PlankName))&&(s.From.DistanceTo(Player.GlobalPosition)<2.2f||s.OneWay&&s.To.DistanceTo(Player.GlobalPosition)<2.2f));
     // E's door, from Beyond on: a portal, or the parcels door, locked until its key opens it and the way into the station after.
     private World.Door? DoorHere()=>QuestStage<Quest.Beyond?null:World.Doors.FirstOrDefault(d=>World.DoorPoint(d).DistanceTo(Player.GlobalPosition)<2.2f);
     private World.Pickup? PickupHere()=>World.Pickups.FirstOrDefault(p=>p.Node.Visible&&p.Node.GlobalPosition.DistanceTo(Player.GlobalPosition)<2.2f);

@@ -106,8 +106,8 @@ public partial class World
         new("Main doors","shutter",F1,[R(58,-35.8f,74,-33.4f),R(58,-26.6f,76,-21.4f)],[R(58,-35.2f,74,-34.6f),R(58,-24.4f,76,-23.6f)],new(66,-32.8f),new(67,-20.6f)),
         new("Staff gate","gate",F1,[R(80.2f,25.4f,83.8f,26.6f)],[R(80.2f,25.4f,83.8f,26.6f)],new(82,27.4f),new(82,24.6f)),
         new("Department store door","gate",F1,[R(51.4f,-32,54.6f,-28)],[R(52.4f,-31.6f,53.6f,-28.4f)],new(50.8f,-30),new(55.2f,-30)),
-        new("Plank bridge","bridge",F2,[],[R(30,28.4f,36.6f,30.4f)],new(21.6f,29.4f),new(37.4f,29.4f)),
-        new("Staff door","shutter",F2,[R(32.6f,27.4f,35.4f,28.4f)],[R(32.6f,27.8f,35.4f,28)],new(33.6f,29.6f),new(34,27.6f)),
+        new(PlankName,"bridge",F2,[],[R(30,28.4f,36.6f,30.4f)],new(21.6f,29.4f),new(37.4f,29.4f)),
+        new(StaffDoorName,"shutter",F2,[R(32.6f,27.4f,35.4f,28.4f)],[R(32.6f,27.8f,35.4f,28)],new(33.6f,29.6f),new(34,27.6f)),
         new("Staff stair door","gate",F1,[R(35.4f,19.6f,36.6f,21.4f)],[R(35.4f,19.6f,36.6f,21.4f)],new(34.6f,20.5f),new(37.4f,20.5f)),
         new("Platform 1 shutter","shutter",F1,[R(96.4f,34.4f,99.6f,36.2f)],[R(96.4f,35,99.6f,35.4f)],new(98,37.4f),new(98,33.8f)),
         new("Old line gate","rail",F1,[R(-10.8f,42,-10.4f,47.4f)],[R(-10.8f,42,-10.4f,47.4f)],new(-9.4f,44.5f),new(-12.6f,44.5f)),
@@ -215,7 +215,7 @@ public partial class World
     public static readonly Vector2 GrandStairFoot=new(100,9),UnderpassMouth=new(61,59.4f);
     // The signal cabin's lever, on 2F, and S4, its stair, hinged at the cabin's east door and let down to platform 2 by its Starwell, worked
     // from inside the cabin once the lever is pulled.
-    public const string LeverName="Signal lever",CabinStairName="Cabin stair";
+    public const string LeverName="Signal lever",CabinStairName="Cabin stair",PlankName="Plank bridge",StaffDoorName="Staff door";
     public static readonly Vector2 LeverAt=new(2,57),CabinStairTop=new(8.4f,59.5f),CabinStairFoot=new(14.4f,59.5f),CabinStairFrom=new(6.6f,59.5f);
     // The boss room: platform 2 from x 30 to x 112, and its three grilles, built raised, at the west end, the east end and across the
     // underpass stair's mouth, for the boss fight to drop. Sota's brother's bag in lost and found.
