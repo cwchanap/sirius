@@ -67,12 +67,13 @@ public partial class Game
     }
     private static bool OnPlatform2(Vector3 p)=>Hoshikawa.World.InsideStation(p.X,p.Z)&&Hoshikawa.World.StationFloor(p)==Hoshikawa.World.F1&&Hoshikawa.World.BossRoom.HasPoint(Hoshikawa.World.StationFrame(p));
     private void Signal(bool red){World.SignalGreen.Visible=!red;World.SignalRed.Visible=red;}
-    // The train a share t of the way in, solid once it has stopped; should Mio stand where it stops, she steps out to its nearer side.
+    // The train a share t of the way in, solid once it has stopped; should Mio stand where it stops, she steps out to its nearer side. Only
+    // on 1F: the underpass runs under track 2 on B1, and the gallery over it on 2F.
     private void PlaceTrain(float t)
     {
         TrainShare=t;var train=World.Train;train.Visible=t>0;train.Position=Hoshikawa.World.TrainAt(t);train.CollisionLayer=t<1?0u:1;
         var p=Player.GlobalPosition;var at=Hoshikawa.World.StationFrame(p);
-        if(t<1||!InsideStation||!Hoshikawa.World.TrainFootprint.HasPoint(at)||p.Y>Hoshikawa.World.StationAt.Y+3)return;
+        if(t<1||!InsideStation||!Hoshikawa.World.TrainFootprint.HasPoint(at)||Hoshikawa.World.StationFloor(p)!=Hoshikawa.World.F1)return;
         float z=at.Y>Hoshikawa.World.TrainZ?Hoshikawa.World.TrainZ+Hoshikawa.World.TrainWide/2+.4f:Hoshikawa.World.TrainZ-Hoshikawa.World.TrainWide/2-.4f;
         Player.GlobalPosition=Hoshikawa.World.StationPoint(at.X,z,Hoshikawa.World.F1)+Vector3.Up*(.1f-Hoshikawa.World.BedDepth);
     }
