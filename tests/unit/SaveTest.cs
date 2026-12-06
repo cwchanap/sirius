@@ -28,6 +28,9 @@ public class SaveTest
     {
         AssertThat(SaveData.FromJson("")).IsNull();
         AssertThat(SaveData.FromJson("{\"Quest\":")).IsNull();
+        // Valid JSON that leaves the lists out, or names a Starwell the table does not have, is no save either.
+        AssertThat(SaveData.FromJson("{}")).IsNull();AssertThat(SaveData.FromJson("{\"Quest\":0,\"RestedAt\":null}")).IsNull();
+        AssertThat(SaveData.FromJson((Journey() with {RestedAt=World.SavePoints.Length}).ToJson())).IsNull();AssertThat(SaveData.FromJson((Journey() with {RestedAt=-1}).ToJson())).IsNull();
         AssertThat(SaveData.FromJson(Journey().ToJson()[..40])).IsNull();
     }
     // A dev run or capture must never overwrite the journey on disk, so only the plain launch, with at most a language flag, keeps it.

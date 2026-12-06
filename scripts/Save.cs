@@ -10,8 +10,10 @@ public record SaveData(int Quest,int? RestedAt,string[] Heard,string[] Opened,st
     Dictionary<string,int> Items,Dictionary<string,int> Points,int Stardust)
 {
     public string ToJson()=>JsonSerializer.Serialize(this);
-    // A file that does not parse is no save at all, so the title offers only a new journey.
-    public static SaveData? FromJson(string json){try{return JsonSerializer.Deserialize<SaveData>(json);}catch(JsonException){return null;}}
+    // A file that does not parse, or parses without every list or with a Starwell the table lacks, is no save at all, so the title offers only
+    // a new journey (System.Text.Json fills a field the file leaves out with null, whatever its type says).
+    public static SaveData? FromJson(string json){try{return JsonSerializer.Deserialize<SaveData>(json) is {Whole:true} save?save:null;}catch(JsonException){return null;}}
+    bool Whole=>Heard!=null&&Opened!=null&&Cleared!=null&&Reached!=null&&Down!=null&&Taken!=null&&Items!=null&&Points!=null&&(RestedAt is not {} at||at>=0&&at<World.SavePoints.Length);
     // Only a plain launch, onto the title with at most a language flag, plays the player's journey.
     public static bool Plain(string[] engine,string[] user)=>!engine.Contains("--script")&&user.All(a=>a.StartsWith("--lang="));
 }
@@ -25,6 +27,9 @@ public partial class Game
     public bool HasSave=>ReadSave()!=null;
     private void OpenSave(string[] args)
     {
+        // A test that quits and launches again names its own file, kept across its launches: an engine flag, since godot-e2e passes the game
+        // nothing after its --.
+        if(OS.GetCmdlineArgs().FirstOrDefault(a=>a.StartsWith("--save-file=")) is {} named){SavePath=named["--save-file=".Length..];return;}
         if(SaveData.Plain(OS.GetCmdlineArgs(),args))return;
         SavePath="user://test-save.json";if(File.Exists(SaveFile))File.Delete(SaveFile);
     }
