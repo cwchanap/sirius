@@ -2473,7 +2473,7 @@ public static class IntegrationCheck
         SkipOpening();
         // One save: the restarted prologue's first scenes to end in play have saved it over the journey. Closing the window saves play too,
         // but not a scene, whose last checkpoint stands until it ends.
-        Check(g.ReadSave() is {Quest:Quest.Renji} fresh&&fresh.Heard.Contains("Intro")&&fresh.Opened.Length==0,"the restarted prologue saves over the journey once its opening ends in play");
+        Check(g.ReadSave() is {Quest:Quest.Renji,RestedAt:null} fresh&&fresh.Heard.Contains("Intro")&&fresh.Opened.Length==0,"the restarted prologue saves over the journey, never rested, once its opening ends in play");
         g.Player.Growth.Stardust=77;g._Notification((int)Node.NotificationWMCloseRequest);bool closedInPlay=g.ReadSave()?.Stardust==77;
         g.Play(Prologue.RenjiSeesOff);g.Player.Growth.Stardust=78;g._Notification((int)Node.NotificationWMCloseRequest);bool closedInScene=g.ReadSave()?.Stardust==77;g.EndDialogue();
         Check(closedInPlay&&closedInScene&&g.ReadSave()?.Stardust==78,"closing the window saves play, a scene keeps the last checkpoint until it ends, and its end saves");
