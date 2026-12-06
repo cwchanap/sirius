@@ -13,8 +13,15 @@ public class SaveTest
     {
         var save=Journey();var back=SaveData.FromJson(save.ToJson())!;
         AssertThat(back.ToJson()).IsEqual(save.ToJson());
-        AssertThat(back.Quest).IsEqual(Quest.Beyond);AssertThat(back.RestedAt).IsEqual(4);AssertThat(back.Opened).ContainsExactly("Main doors","Teahouse ladder");
+        AssertThat(back.Quest).IsEqual(Quest.Beyond);AssertThat(back.RestedAt!.Value).IsEqual(4);AssertThat(back.Opened).ContainsExactly("Main doors","Teahouse ladder");
         AssertThat(back.Down).ContainsExactly(0,2);AssertThat(back.Items["remedy"]).IsEqual(4);AssertThat(back.Points["hp"]).IsEqual(2);AssertThat(back.Stardust).IsEqual(135);
+    }
+    // Before her first rest RestedAt is null, and stays null through the file, so a Continue brings her back in Hoshikawa's street.
+    [TestCase]
+    public void ANeverRestedJourneyStaysNeverRested()
+    {
+        var save=Journey() with {RestedAt=null};var back=SaveData.FromJson(save.ToJson())!;
+        AssertThat(back.RestedAt.HasValue).IsFalse();AssertThat(back.ToJson()).IsEqual(save.ToJson());
     }
     [TestCase]
     public void ABrokenFileIsNoSave()
