@@ -117,8 +117,8 @@ public partial class World
         new("Track 2 west gate","rail",F1,[R(-12,47.4f,-11.6f,52)],[R(-12,47.4f,-11.6f,52)],new(-10.6f,49.7f),new(-13,49.7f)),
         new("Track 2 east gate","rail",F1,[R(148.2f,47.4f,148.6f,52)],[R(148.2f,47.4f,148.6f,52)],new(149.2f,49.7f),new(147.4f,49.7f))};
     // Stairs, each a ramp from its foot on its floor up to its top on the floor above, Half its half width: walled round but for its top on
-    // the floor above, where its well is open, and its foot on its own floor. A top or a side half a cell off the 20 cm
-    // grid rounds the well's edge to the cell beyond the slab's, and a groove ran across the top or a slit down the side.
+    // the floor above, where its well is open, and its foot on its own floor. A top half a cell off the 20 cm grid rounds the
+    // well's edge to the cell beyond the slab's, and a groove ran across it; a slab narrower than its well left a slit down each side.
     public static readonly (string Name,int Floor,Vector2 Foot,Vector2 Top,float Half)[] StationStairs={
         ("Freight stair",B1,new(110.5f,32),new(110.5f,24),1.5f),("Arcade stair",B1,new(40,13.5f),new(40,21.6f),1.6f),("Grand stair",F1,new(100,10),new(100,24),4),
         ("Lobby staff stair",F1,new(98,33),new(98,26.4f),1.6f),("Footbridge stair",F1,new(68,39),new(76,39),1.2f),
@@ -385,7 +385,7 @@ public partial class World
         // A wall rises through 2F to the roof but where 2F is open or lays its own floor and walls, as round the stair up to the
         // footbridge's top: there it stops at 1F's ceiling, since both built in one place flickered.
         var f2=StationCells[F2-B1];bool Hollow(int i,int j)=>StationHole.HasPoint(StationCellMiddle(i,j));bool Air(int i,int j)=>CabinOut.HasPoint(StationCellMiddle(i,j));
-        var near=Around((i,j)=>f2[i,j]!=Rock);bool Through(int i,int j)=>f2[i,j]==Rock&&(!near[i,j]||Air(i,j));
+        var near=Around((i,j)=>f2[i,j]!=Rock);bool Through(int i,int j)=>f2[i,j]==Rock&&!near[i,j];
         foreach(var r in StationRects((i,j)=>!Building(i,j)&&f1[i,j]==Rock&&!parapet[i,j]&&Through(i,j)))Slab("Shed wall",r,F1,Under,Storey+Ceiling,concrete);
         foreach(var r in StationRects((i,j)=>!Building(i,j)&&f1[i,j]==Rock&&!parapet[i,j]&&!Through(i,j)))Slab("Shed wall",r,F1,Under,Ceiling,concrete);
         foreach(var r in StationRects((i,j)=>!Building(i,j)&&f1[i,j]==Rock&&parapet[i,j]))Slab("Parapet",r,F1,Under,Railing,concrete);
@@ -472,8 +472,7 @@ public partial class World
                 float length=r.Size.X,h=y1-y0,gap=(length-.12f)/30;var posts=new List<(Vector3,Vector3)>{(new(0,h/2-.06f,0),new(length,.12f,.3f)),(new(0,.125f-h/2,0),new(length,.25f,.3f))};
                 for(int k=0;k<=30;k++)posts.Add((new(.06f-length/2+k*gap,0,0),new(.12f,h,.3f)));
                 body.AddChild(Combined(name+" frame",doorFrame,posts.ToArray()));
-                var glassPane=Combined(name+" pane",new StandardMaterial3D{AlbedoColor=new(.62f,.8f,.88f,.16f),Transparency=BaseMaterial3D.TransparencyEnum.Alpha,Roughness=.1f},(new(0,.065f,0),new(length-.12f,h-.37f,.06f)));
-                body.AddChild(glassPane);
+                body.AddChild(Combined(name+" pane",new StandardMaterial3D{AlbedoColor=new(.62f,.8f,.88f,.16f),Transparency=BaseMaterial3D.TransparencyEnum.Alpha,Roughness=.1f},(new(0,.065f,0),new(length-.12f,h-.37f,.06f))));
             }
             else Slab(name,r,f,y0,y1,name=="Main door glass"?glass:name.StartsWith("Archive")||name.StartsWith("Store")||name=="Fallen canopy"?timber
                 :name.Contains("gate")?rust:steel);
