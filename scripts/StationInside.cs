@@ -37,7 +37,9 @@ public partial class World
         ("Mall north alley",B1,R(4,-8,62,-4)),("Mall north alley",B1,R(66,-8,124,-4)),("Mall middle alley",B1,R(4,-21,34,-17)),("Mall middle alley",B1,R(82,-21,124,-17)),
         ("Mall south alley",B1,R(4,-34,124,-30)),("Mall cross alley",B1,R(4,-21,8,-4)),("Mall cross alley",B1,R(30,-34,34,-17)),("Mall cross alley",B1,R(82,-21,86,-4)),
         ("Mall cross alley",B1,R(108,-34,112,-17)),("Mall east alley",B1,R(120,-34,124,-4)),
-        ("Waiting room",F1,R(36,2,50,26)),("Concourse",F1,R(50,2,104,26)),("Parcels room",F1,R(106,2,126,14)),("Freight office",F1,R(106,16,126,34)),
+        // The concourse's north strip, in front of the ticket gates and the staff gate, stops short of the grand stair's top wall: east of x 96
+        // it ran on as a slot 1.2 m wide behind the stair that led nowhere.
+        ("Waiting room",F1,R(36,2,50,26)),("Concourse",F1,R(50,2,104,24.8f)),("Concourse",F1,R(50,24,96,26)),("Parcels room",F1,R(106,2,126,14)),("Freight office",F1,R(106,16,126,34)),
         ("South hall",F1,R(54,-22,80,-2)),("Entrance hall",F1,R(54,-34,80,-26)),("Kissaten",F1,R(26,-14,52,-2)),("Left luggage",F1,R(82,-18,102,-2)),
         ("Post office",F1,R(104,-18,126,-2)),("Food hall",F1,R(82,-34,126,-20)),
         ("Paid side",F1,R(56,26,84,35)),("Ticket office",F1,R(84,26,96,35)),("Staff stair landing",F1,R(32,19,36,28)),("Station master",F1,R(2,2,16,13)),
@@ -81,9 +83,10 @@ public partial class World
     public static readonly Rect2 StationHole=R(30,28.4f,36.6f,32.6f),CabinOut=R(8.4f,58.4f,8.8f,60.6f);
     // Rotten floors, which give way as Tunnel Mountain's planks do, Size their reach: the dispatcher's office's over the platform office,
     // and the west gallery's plank over the track bed. The reach takes in every corner Mio's middle can stand over, the gallery's at its
-    // walls too, so no edge of one bears her.
+    // walls too, so no edge of one bears her. Each lies on whole cells: one a tenth off left a slit over the track bed on one side and a
+    // strip of the floor's own plane under it on the other.
     public static readonly (string Name,int Floor,Rect2 Area,float Size)[] StationRotten={("Dispatcher's rotten floor",F2,R(20.6f,22.8f,23,25.2f),1.7f),
-        ("Gallery rotten plank",F2,R(2.4f,47.9f,5.6f,49.1f),1.5f)};
+        ("Gallery rotten plank",F2,R(2.4f,48,5.6f,49.2f),1.5f)};
     // Outside the building, on 1F, laid as they stand with their level at their west and east ends: the track bed, BedDepth below the
     // platforms, which Mio cannot climb out of but by platform 1's west ramp, the platforms and the staff crossing's boards over the bed,
     // the platform's edge under the old train's step, and the tunnel mouths the tracks run out through, dark past the grid's ends.
@@ -114,10 +117,11 @@ public partial class World
         new("Track 2 west gate","rail",F1,[R(-12,47.4f,-11.6f,52)],[R(-12,47.4f,-11.6f,52)],new(-10.6f,49.7f),new(-13,49.7f)),
         new("Track 2 east gate","rail",F1,[R(148.2f,47.4f,148.6f,52)],[R(148.2f,47.4f,148.6f,52)],new(149.2f,49.7f),new(147.4f,49.7f))};
     // Stairs, each a ramp from its foot on its floor up to its top on the floor above, Half its half width: walled round but for its top on
-    // the floor above, where its well is open, and its foot on its own floor.
+    // the floor above, where its well is open, and its foot on its own floor. A top or a side half a cell off the 20 cm
+    // grid rounds the well's edge to the cell beyond the slab's, and a groove ran across the top or a slit down the side.
     public static readonly (string Name,int Floor,Vector2 Foot,Vector2 Top,float Half)[] StationStairs={
-        ("Freight stair",B1,new(110.5f,32),new(110.5f,24),1.5f),("Arcade stair",B1,new(40,13.5f),new(40,21.5f),1.5f),("Grand stair",F1,new(100,10),new(100,24),4),
-        ("Lobby staff stair",F1,new(98,33),new(98,26.5f),1.5f),("Footbridge stair",F1,new(68,39),new(76,39),1.2f),
+        ("Freight stair",B1,new(110.5f,32),new(110.5f,24),1.5f),("Arcade stair",B1,new(40,13.5f),new(40,21.6f),1.6f),("Grand stair",F1,new(100,10),new(100,24),4),
+        ("Lobby staff stair",F1,new(98,33),new(98,26.4f),1.6f),("Footbridge stair",F1,new(68,39),new(76,39),1.2f),
         ("Paid side stair",B1,new(60.5f,35),new(60.5f,28.8f),1.5f),("Underpass stair",B1,new(61,52.8f),new(61,59.2f),1.5f),
         ("West landing stair",F1,new(71.2f,31),new(64.6f,31),1.5f),("West staff stair",F1,new(34,21.8f),new(34,27.4f),1.2f)};
     // What stands in the rooms, solid to its height: the collapses that cut the gallery, the north alley and 2F's north corridor, the
@@ -350,7 +354,8 @@ public partial class World
         Material plaster=Mat(new("c9bfa9")),concrete=Mat(new("8e877b")),tiles=Mat(new("a69c88")),screed=Mat(new("6d685f")),ceiling=Mat(new("57534c")),
             steel=Mat(new("5d6468")),rust=Mat(new("7b5a44")),timber=Mat(new("6a5038")),shutter=Mat(new("77746b")),rubble=Mat(new("807a70")),
             city=Mat(new("2a8fb8"),.45f),glass=Mat(new("8fa39d"),.15f),sign=Mat(new("1d4f91"),.25f),white=Mat(new("f3eee4"),.4f),
-            ballast=Mat(new("5f5a52")),sleeper=Mat(new("4a3c30")),rail=Mat(new("8a8d8e")),paint=Mat(new("3f6b5a")),amber=Mat(new("e0a040"),.9f),dark=Mat(new("1e1d1b"));
+            ballast=Mat(new("5f5a52")),sleeper=Mat(new("4a3c30")),rail=Mat(new("8a8d8e")),paint=Mat(new("3f6b5a")),amber=Mat(new("e0a040"),.9f),dark=Mat(new("1e1d1b")),
+            doorFrame=Mat(new("a9b7c0"));
         Vector3 At(Rect2 r,float y,int floor)=>StationPoint(r.GetCenter(),floor)+Vector3.Up*y;
         MeshInstance3D Slab(string name,Rect2 r,int floor,float y0,float y1,Material look,bool solid=true)=>Box(root,name,At(r,(y0+y1)/2,floor),new(r.Size.X,y1-y0,r.Size.Y),look,solid);
         bool Building(int i,int j)=>StationBuilding.HasPoint(StationCellMiddle(i,j));
@@ -391,7 +396,9 @@ public partial class World
             if(west==east)
             {
                 var (i0,j0,i1,j1)=Cells(r);bool cut=false;for(int i=i0;i<i1&&!cut;i++)for(int j=j0;j<j1&&!cut;j++)cut=f1[i,j]==Hole;
-                foreach(var q in cut?StationRects((i,j)=>i>=i0&&i<i1&&j>=j0&&j<j1&&f1[i,j]!=Hole):new List<Rect2>{r})Slab(name,q,F1,Under,west,west<0?ballast:concrete);
+                // The platform's edge strip lies over the bed's own slab and stands on it: reaching down to the underpass's roof as well, it
+                // shared the plane of the bed's underside and flickered against it from the underpass.
+                foreach(var q in cut?StationRects((i,j)=>i>=i0&&i<i1&&j>=j0&&j<j1&&f1[i,j]!=Hole):new List<Rect2>{r})Slab(name,q,F1,name=="Platform 1 edge"?-BedDepth:Under,west,west<0?ballast:concrete);
                 continue;
             }
             // A ramp, its slab pitched from its west end up to its east, on fillers stepped under it so nothing walks beneath; it is set down
@@ -415,10 +422,12 @@ public partial class World
         Slab("Station roof",R(StationX0,StationZ0,StationX0+StationW*StationCell,StationZ0+StationD*StationCell),F2,Ceiling,Storey,ceiling);
         foreach(var s in StationStairs)
         {
-            // A slab pitched from the floor above at its top down to its foot, its upper face the walk.
-            Vector3 top=StationPoint(s.Top,s.Floor+1),foot=StationPoint(s.Foot,s.Floor);var d=top-foot;
-            var ramp=Box(root,s.Name,(top+foot)/2+Vector3.Down*.2f,new(2*s.Half,.4f,d.Length()+.3f),concrete,true);ramp.Basis=Basis.LookingAt(d,Vector3.Up);
-            for(int i=0;i<16;i++){float t=(i+.5f)/16;Box(root,"Stair tread",foot+d*t+Vector3.Up*.01f,new(2*s.Half-.1f,.03f,.12f),steel).Basis=ramp.Basis;}
+            // A slab pitched from the floor above at its top down to its foot, its upper face the walk: set down along its normal so that
+            // the face runs through both floors' surfaces and ends on them, flush (set straight down and .15 m longer at each end,
+            // it stood a few cm proud of the floor it reaches).
+            Vector3 top=StationPoint(s.Top,s.Floor+1),foot=StationPoint(s.Foot,s.Floor);var d=top-foot;var basis=Basis.LookingAt(d,Vector3.Up);
+            Box(root,s.Name,(top+foot)/2-basis.Y*.2f,new(2*s.Half,.4f,d.Length()),concrete,true).Basis=basis;
+            for(int i=0;i<16;i++){float t=(i+.5f)/16;Box(root,"Stair tread",foot+d*t+Vector3.Up*.01f,new(2*s.Half-.1f,.03f,.12f),steel).Basis=basis;}
         }
         foreach(var (name,f,r,tall) in StationBlocks)
         {
@@ -455,8 +464,19 @@ public partial class World
                     if(lamp=="green")SignalGreen=n;else SignalRed=n;
                 }
             }
+            else if(name=="Platform doors")
+            {
+                // See-through, the freight train in view beyond them from the follow camera: the same full-height collider, drawn as slim posts
+                // and a low and a top rail round a faint pane, all inside the block's rectangle. A placeholder for a model.
+                var body=new StaticBody3D{Name=name,Position=At(r,(y0+y1)/2,f),CollisionLayer=1,CollisionMask=0};root.AddChild(body);body.AddChild(new CollisionShape3D{Shape=new BoxShape3D{Size=new(r.Size.X,y1-y0,r.Size.Y)}});
+                float length=r.Size.X,h=y1-y0,gap=(length-.12f)/30;var posts=new List<(Vector3,Vector3)>{(new(0,h/2-.06f,0),new(length,.12f,.3f)),(new(0,.125f-h/2,0),new(length,.25f,.3f))};
+                for(int k=0;k<=30;k++)posts.Add((new(.06f-length/2+k*gap,0,0),new(.12f,h,.3f)));
+                body.AddChild(Combined(name+" frame",doorFrame,posts.ToArray()));
+                var glassPane=Combined(name+" pane",new StandardMaterial3D{AlbedoColor=new(.62f,.8f,.88f,.16f),Transparency=BaseMaterial3D.TransparencyEnum.Alpha,Roughness=.1f},(new(0,.065f,0),new(length-.12f,h-.37f,.06f)));
+                body.AddChild(glassPane);
+            }
             else Slab(name,r,f,y0,y1,name=="Main door glass"?glass:name.StartsWith("Archive")||name.StartsWith("Store")||name=="Fallen canopy"?timber
-                :name.StartsWith("Platform doors")?paint:name.Contains("gate")?rust:steel);
+                :name.Contains("gate")?rust:steel);
         }
         foreach(var (name,f,r) in StationJammed)
         {
@@ -543,9 +563,10 @@ public partial class World
         }
         // The Starwells, Tunnel Mountain's well model again, and the doors out, a parcels door in the east wall and the main doors' glass
         // beyond their shutter.
-        Piece("Machine room well","court_starwell",StationPoint(MachineWell,B1),0,2.2f,root);
-        Piece("Lobby well","court_starwell",StationPoint(LobbyWell,F2),0,2.2f,root);
-        Piece("Platform 2 well","court_starwell",StationPoint(PlatformWell,F1),0,2.2f,root);
+        // The lights of the two inside the building are shadowed (Game), so that each stays on its own floor; the well's stone, which the light
+        // shines from within, casts none.
+        foreach(var (name,at,floor) in new[]{("Machine room well",MachineWell,B1),("Lobby well",LobbyWell,F2),("Platform 2 well",PlatformWell,F1)})
+            foreach(var m in ActorVisual.Descendants(Piece(name,"court_starwell",StationPoint(at,floor),0,2.2f,root)).OfType<MeshInstance3D>())m.CastShadow=GeometryInstance3D.ShadowCastingSetting.Off;
         Slab("Parcels door",R(125.5f,8.4f,126.4f,11.6f),F1,0,2.8f,timber);
         // A plain light, unshadowed, so the boxes read; the valley's sun is hidden with the valley.
         root.AddChild(new DirectionalLight3D{Name="Station light",RotationDegrees=new(-58,-30,0),LightColor=new("e8e2d6"),LightEnergy=.7f,ShadowEnabled=false});
@@ -558,12 +579,13 @@ public partial class World
         float run=car.X1-car.X0,rise=car.East-car.West,pitch=Mathf.Atan2(rise,run),length=Mathf.Sqrt(run*run+rise*rise),deep=CarNorth-CarSouth;
         var frame=new Node3D{Name=car.Name,Position=StationPoint((car.X0+car.X1)/2,(CarSouth+CarNorth)/2,F1)+Vector3.Up*(car.West+car.East)/2,Rotation=new(0,0,pitch)};root.AddChild(frame);
         void Part(string name,Vector3 at,Vector3 size,Material look,bool solid=true)=>Box(frame,name,at,size,look,solid);
-        // A level car's underframe reaches down only to the underpass's roof, the bed's underside; the derailed car's, deep enough that its
-        // raised east end leaves no way under it, still clears that roof where it crosses the underpass.
-        if(rise==0)Part("Car underframe",new(0,-1.2f,0),new(length,1.6f,deep-.4f),dark);else Part("Car underframe",new(0,-1.9f,0),new(length,3,deep-.4f),dark);
-        if(car.Doors.Length==0){Part("Car body",new(0,CarTall/2,0),new(length,CarTall,deep),paint);Part("Car roof",new(0,CarTall+.1f,0),new(length,.2f,deep+.1f),rust,false);return;}
+        // A level car's underframe stands on the track bed; the derailed car's, deep enough that its raised east end leaves no way under it,
+        // still clears the underpass's roof, the bed's underside, where it crosses it. One reaching down to that roof shared its plane with
+        // the bed's slab and flickered against it from the underpass.
+        if(rise==0)Part("Car underframe",new(0,-1,0),new(length,1.2f,deep-.4f),dark);else Part("Car underframe",new(0,-1.9f,0),new(length,3,deep-.4f),dark);
+        if(car.Doors.Length==0){Part("Car body",new(0,CarTall/2,0),new(length,CarTall,deep),paint);Part("Car roof",new(0,CarTall+.1f,0),new(length,.2f,deep),rust,false);return;}
         // The station's south is the frame's +z: the doors are in the south side, on the platform.
-        Part("Car floor",new(0,-.2f,0),new(length,.4f,deep),dark);Part("Car roof",new(0,CarTall+.1f,0),new(length,.2f,deep+.1f),rust);
+        Part("Car floor",new(0,-.2f,0),new(length,.4f,deep),dark);Part("Car roof",new(0,CarTall+.1f,0),new(length,.2f,deep),rust);
         Part("Car side",new(0,CarTall/2,-deep/2+WallHalf/2),new(length,CarTall,WallHalf),paint);
         foreach(float s in new[]{-1f,1f})Part("Car end",new(s*(length/2-WallHalf/2),CarTall/2,0),new(WallHalf,CarTall,deep),paint);
         var edges=new List<float>{car.X0};foreach(float d in car.Doors){edges.Add(d-1);edges.Add(d+1);}edges.Add(car.X1);

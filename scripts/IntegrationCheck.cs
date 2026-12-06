@@ -2059,6 +2059,61 @@ public static class IntegrationCheck
         var signboards=g.Station.GetChildren().OfType<Node3D>().Where(n=>n.Name.ToString().StartsWith("Signboard ")).ToArray();
         Check(signboards.Length==Hoshikawa.World.StationSigns.Length&&Hoshikawa.World.StationSigns.Length==9&&signboards.All(b=>b.GetChildren().OfType<Label3D>().Count(l=>l.Visible&&Hoshikawa.World.StationSigns.Any(s=>s.Text==l.Text))==2),
             "nine signboards hang along the station's legs in place of a minimap, lettered on both faces");
+        // No two straight boxes of different colours share a visible face: the same facing in one plane, overlapping over 5 mm each way, with open
+        // air 2 cm in front (a pair inside another box, as under the track bed, shows nothing). The originals stay after Merge, with their meshes.
+        {
+            var all=g.Station.FindChildren("*","MeshInstance3D",true,false).Cast<MeshInstance3D>().Where(n=>n.Mesh is BoxMesh&&n.MaterialOverride is BaseMaterial3D).ToArray();
+            bool Straight(Basis b)=>new[]{b.X,b.Y,b.Z}.All(v=>new[]{v.X,v.Y,v.Z}.All(c=>Math.Abs(c)<.001f||Math.Abs(Math.Abs(c)-1)<.001f));
+            bool Solid(Vector3 at)=>all.Any(n=>{var l=n.GlobalTransform.AffineInverse()*at;var half=((BoxMesh)n.Mesh).Size/2;return Math.Abs(l.X)<half.X&&Math.Abs(l.Y)<half.Y&&Math.Abs(l.Z)<half.Z;});
+            // Air: in no box, and in a room or on a ground the cells say stands open, not in the earth the boxes leave round the building and under the track bed.
+            bool Air(Vector3 at)
+            {
+                var cell=Hoshikawa.World.StationCellAt(Hoshikawa.World.StationFrame(at));if(Solid(at))return false;
+                for(int floor=B1;floor<=F2;floor++){float low=StationLevel(floor)+Hoshikawa.World.StationLevels[floor-B1][cell.X,cell.Y];if(Hoshikawa.World.StationCells[floor-B1][cell.X,cell.Y]!=Hoshikawa.World.Rock&&at.Y>low&&at.Y<low+Hoshikawa.World.Ceiling)return true;}
+                // Outside the building the shed stands open from the ground to its roof, over the old cars' roofs too.
+                return !Hoshikawa.World.StationBuilding.HasPoint(Hoshikawa.World.StationFrame(at))&&Hoshikawa.World.StationCells[F1-B1][cell.X,cell.Y]!=Hoshikawa.World.Rock&&at.Y>StationLevel(F1)+Hoshikawa.World.StationLevels[F1-B1][cell.X,cell.Y]&&at.Y<StationLevel(F1)+Hoshikawa.World.Storey+Hoshikawa.World.Ceiling;
+            }
+            var faces=new Dictionary<(int Axis,int Side,int Slot),List<(MeshInstance3D Box,float At,float[] Low,float[] High)>>();
+            foreach(var n in all.Where(n=>Straight(n.GlobalBasis)))
+            {
+                var size=((BoxMesh)n.Mesh).Size;var b=n.GlobalBasis;var half=(b.X.Abs()*size.X+b.Y.Abs()*size.Y+b.Z.Abs()*size.Z)/2;var c=n.GlobalPosition;
+                for(int axis=0;axis<3;axis++)foreach(int side in new[]{-1,1})
+                {
+                    int u=(axis+1)%3,v=(axis+2)%3;float at=c[axis]+side*half[axis];var key=(axis,side,(int)Math.Floor(at*100));
+                    if(!faces.TryGetValue(key,out var list))faces[key]=list=new();
+                    list.Add((n,at,new[]{c[u]-half[u],c[v]-half[v]},new[]{c[u]+half[u],c[v]+half[v]}));
+                }
+            }
+            var shared=new List<string>();
+            foreach(var ((axis,side,slot),list) in faces)
+            {
+                var next=faces.GetValueOrDefault((axis,side,slot+1))??new();int ua=(axis+1)%3,va=(axis+2)%3;
+                for(int i=0;i<list.Count;i++)foreach(var b in list.Skip(i+1).Concat(next))
+                {
+                    var a=list[i];if(a.Box==b.Box||Math.Abs(a.At-b.At)>.002f||((BaseMaterial3D)a.Box.MaterialOverride).AlbedoColor.IsEqualApprox(((BaseMaterial3D)b.Box.MaterialOverride).AlbedoColor))continue;
+                    float u0=Math.Max(a.Low[0],b.Low[0]),u1=Math.Min(a.High[0],b.High[0]),v0=Math.Max(a.Low[1],b.Low[1]),v1=Math.Min(a.High[1],b.High[1]);
+                    if(u1-u0<=.005f||v1-v0<=.005f)continue;
+                    // Sampled a cell apart, coarser over a very wide overlap, a room's air being perhaps only a part of it, and no further apart than the
+                    // overlap is wide, so that a strip thinner than a cell is sampled too.
+                    bool open=false;float grain=Math.Max(Hoshikawa.World.StationCell,MathF.Sqrt((u1-u0)*(v1-v0)/4000)),gu=Math.Min(grain,u1-u0),gv=Math.Min(grain,v1-v0);
+                    for(float fu=u0+gu/2;fu<u1&&!open;fu+=gu)for(float fv=v0+gv/2;fv<v1&&!open;fv+=gv){var p=Vector3.Zero;p[axis]=a.At+side*.02f;p[ua]=fu;p[va]=fv;open=Air(p);}
+                    if(open)shared.Add($"{a.Box.Name} and {b.Box.Name} face {"xyz"[axis]}{(side<0?'-':'+')} at {a.At:F3} over {u0:F2}..{u1:F2} by {v0:F2}..{v1:F2}");
+                }
+            }
+            Check(shared.Count==0,$"no two straight boxes of different colours share a visible face in the station's {all.Length} boxes: {string.Join("; ",shared.Take(8))}");
+            // Each stair's slab runs from its foot's floor to its top's with its upper face's ends on both surfaces, and neither floor has a lip where it meets them.
+            var lips=new List<string>();
+            foreach(var stair in Hoshikawa.World.StationStairs)
+            {
+                var flight=g.Station.GetNode<MeshInstance3D>(stair.Name);Vector3 summit=Hoshikawa.World.StationPoint(stair.Top,stair.Floor+1),foot=Hoshikawa.World.StationPoint(stair.Foot,stair.Floor),run=new Vector3(summit.X-foot.X,0,summit.Z-foot.Z).Normalized();
+                var face=flight.GlobalPosition+flight.GlobalBasis.Y*.2f;var end=flight.GlobalBasis.Z*((BoxMesh)flight.Mesh).Size.Z/2;var (high,low)=face.Y+end.Y>face.Y-end.Y?(face+end,face-end):(face-end,face+end);
+                if(high.DistanceTo(summit)>.002f||low.DistanceTo(foot)>.002f||Math.Abs(g.Floor(summit+run*.05f)-summit.Y)>.002f||Math.Abs(g.Floor(foot-run*.05f)-foot.Y)>.002f)
+                    lips.Add($"{stair.Name} (top {high.DistanceTo(summit):F3} m off, {g.Floor(summit+run*.05f)-summit.Y:F3} over its floor; foot {low.DistanceTo(foot):F3} m off, {g.Floor(foot-run*.05f)-foot.Y:F3} over its floor)");
+            }
+            Check(lips.Count==0,$"each of the nine stairs meets the floors at its top and its foot flush, without a lip: {string.Join("; ",lips)}");
+            // The two Starwells with a floor over or under them in reach are shadowed, so their light stays on its own floor; the others are not.
+            Check(new[]{"Machine room","Lobby"}.All(place=>g.GetNode<OmniLight3D>("Save point light "+place).ShadowEnabled)&&new[]{"Platform 2","Forecourt","Hoshikawa"}.All(place=>!g.GetNode<OmniLight3D>("Save point light "+place).ShadowEnabled),"the Machine room's and the Lobby's Starwell lights cast shadows and stay on their floors; platform 2's and the outdoor ones cast none");
+        }
         // The parcels counter, the second shortcut, is shut from the parcels room's side, and the parcels door leads back out.
         await Through((112,7),(107.4f,7));
         Check(g.Interaction()==("ladder",Localization.T("GATE")),"the parcels counter's gate stands shut in the parcels room's west wall");
