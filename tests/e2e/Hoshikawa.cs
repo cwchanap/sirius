@@ -9,11 +9,13 @@ static class Hoshikawa
     public const int Title=0,Playing=1,Dialogue=2,Paused=3;
     const long Enter=4194309,Escape=4194305,E=69;
     static readonly string Project=FindProject(AppContext.BaseDirectory);
-    public static E2ELaunchOptions Options()
+    // A save file named here is the game's for this launch and kept for the next; without one each launch starts with an empty test save.
+    public static E2ELaunchOptions Options(string? save=null)
     {
         // A failed test leaves a screenshot under test_output/; keep Godot from importing it into the project.
         Directory.CreateDirectory(Path.Combine(Project,"test_output"));File.WriteAllText(Path.Combine(Project,"test_output",".gdignore"),"");
-        return new E2ELaunchOptions{ScenePath="res://scenes/Main.tscn",ProjectPath=Project,ExtraGodotArgs=["--headless","--fixed-fps","60"],Timeout=TimeSpan.FromSeconds(90)};
+        return new E2ELaunchOptions{ScenePath="res://scenes/Main.tscn",ProjectPath=Project,
+            ExtraGodotArgs=save==null?["--headless","--fixed-fps","60"]:["--headless","--fixed-fps","60","--save-file="+save],Timeout=TimeSpan.FromSeconds(90)};
     }
     public static Task<int> Mode(E2EGame game)=>Get<int>(game,Root,"Mode");
     public static async Task<T> Get<T>(E2EGame game,string path,string property)=>(await game.GetPropertyAsync<T>(path,property))!;
@@ -22,6 +24,9 @@ static class Hoshikawa
     public static async Task<string> Find(E2EGame game,string name)=>(await Send(game,"query_nodes",("pattern",name))).GetProperty("nodes")[0].GetString()!;
     public static Task Place(E2EGame game,string path,double x,double y,double z)=>
         game.SetPropertyAsync(path,"global_position",JsonSerializer.SerializeToElement(new Dictionary<string,object>{["_t"]="v3",["x"]=x,["y"]=y,["z"]=z}));
+    // The menu's buttons by the English text they carry, which the game translates only as it draws them.
+    public static async Task<string[]> Labelled(E2EGame game,string text)=>(await Send(game,"find_nodes",("query",new Dictionary<string,object>{["by"]="text",["value"]=text})))
+        .GetProperty("nodes").EnumerateArray().Select(n=>n.GetString()!).ToArray();
     public static Task Frames(E2EGame game,int count)=>Send(game,"wait_physics_frames",("count",count));
     public static Task PressEnter(E2EGame game)=>Key(game,Enter,false);
     public static Task PressEscape(E2EGame game)=>Key(game,Escape,false);
