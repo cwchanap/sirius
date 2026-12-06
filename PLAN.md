@@ -322,6 +322,18 @@ Plan: the proposal doc in the project's Claude Docs (audit, per-screen keep/remo
 - [x] `SaveTest` (unit): the JSON round trip, a broken or incomplete file read as no save, items and points set back whole, and which launches keep the player's file. The self-test checks the rest's and a scene's saves, the window's close in play and mid-scene, both title layouts, and a Continue from a restarted prologue back into the whole station journey. `JourneySaveTest` (e2e) quits from the pause menu and continues in a second launch on the same file (`--save-file=`).
 - [ ] Not kept: where she stood (she continues at a Starwell), the dialogue history, and the scouts and drones she shut down since her last rest (a rest brings them back anyway). One slot only, and New journey saves over it at its first checkpoint without asking.
 
+## Hoshikawa Station, inside: the fixes after the flicker pass (HPA-1229)
+
+- [x] The platform doors are see-through (posts and rails in their own colour round a faint pane, the same full-height collider and the node still named "Platform doors", inside z 52 to 52.4), so the freight train shows through them from the follow camera.
+- [x] The dead pocket behind the grand stair's top wall (1F, x 95.6 to 103.6, z 24.4 to 25.6) is rock: the Concourse's north strip ends at x 95.6, and nothing else walkable moved (the cell dump differs in exactly those cells).
+- [x] Each of the nine stair slabs is set down along its normal and ends flush with both floors, no lip at its top or its foot; the Arcade stair's and the Lobby staff stair's tops moved to the 20 cm grid and their half width to 1.6, so the floor's cells begin where the slab ends and no slit runs down its sides (the Arcade stair's east wall is a cell thicker for it, a 20 cm strip of floor on B1 and 1F).
+- [x] The gallery's rotten plank lies on whole cells (z 48 to 49.2), so it fills its gap with no slit and no strip of the floor under it.
+- [x] The Machine room's and the Lobby's Starwell lights are shadowed, so each lights its own floor and not the one above or below; platform 2's, with no other floor in its reach, and the outdoor lights are unchanged.
+- [x] The strip between the eastern fallen canopy's top and an old car's roof is gone (the roofs no longer overhang), and the two places the box guard found beyond the list: platform 1's edge reached down to the underpass's roof, and a level car's underframe reached down to it too, each sharing a plane with the track bed's underside.
+- [x] A self-test guard: two straight boxes of different colours under the station may not share a visible face, and each stair's slab must end flush on both floors; unit tests for the pocket, whole-cell rotten floors and the stairs' tops on the grid.
+- [x] Metal on the Mac, by script: the doors, the stairs' tops, the Starwells' light under its shadows and the earlier flicker spots are clean, and the graphical self-test passes.
+- [ ] A play-through by hand on the Mac.
+
 ## A longer opening (開場劇情)
 
 - [x] Rename the cast to the 2026-10-23 name table (Renji, Chiaki, Haruka, Sota, Naomi, Emiko; Mio's family name Minase) in code, both translations, the glossary, voice files and portraits.

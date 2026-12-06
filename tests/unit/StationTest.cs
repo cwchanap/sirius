@@ -392,6 +392,63 @@ public class StationTest
         }
         var jumped=under.Distinct().ToList();AssertThat(jumped.Count).OverrideFailureMessage(string.Join("; ",jumped.Take(8))).IsEqual(0);
     }
+    // A block on a platform stands on it rather than reaching down past its edge, whose face it shared and flickered against; one on the
+    // track bed, or on no ground, as the signal cabin's base, still runs down into the bed.
+    [TestCase]
+    public void BlocksOutsideStandOnTheirGround()
+    {
+        var onPlatforms=new[]{"Platform doors","Platform 2 fence","Crossing rail","Fallen canopy","Departure signal"};
+        foreach(var b in World.StationBlocks.Where(b=>b.Floor==World.F1&&!World.StationBuilding.Encloses(b.Area)))
+            AssertThat(World.StationFoot(b.Floor,b.Area)).OverrideFailureMessage($"{b.Name} at {b.Area}").IsEqual(onPlatforms.Contains(b.Name)?0:-World.BedDepth);
+    }
+    // The Concourse's north strip ends at x 95.6 under the Lobby's south wall: east of it, between the grand stair's well and the Lobby's
+    // well, the cells are rock, where they were a dead end 1.2 m wide that led nowhere.
+    [TestCase]
+    public void TheDeadPocketBesideTheConcourseIsRockAndItsStripOpen()
+    {
+        int rock=0,open=0;
+        for(float x=81.1f;x<103.6f;x+=World.StationCell)for(float z=24.5f;z<25.6f;z+=World.StationCell)
+        {
+            var c=World.StationCellAt(new(x,z));var kind=Kind(World.F1-World.B1,c.X,c.Y);
+            if(x>=95.6f){AssertThat(kind).OverrideFailureMessage($"the cell at ({x:F1},{z:F1}) on 1F is {kind}, not rock").IsEqual(World.Rock);rock++;}
+            else if(z<25.4f){AssertThat(kind).OverrideFailureMessage($"the cell at ({x:F1},{z:F1}) on 1F is {kind}, not open").IsEqual(World.Open);open++;}
+        }
+        AssertThat(rock).IsGreater(0);AssertThat(open).IsGreater(0);
+    }
+    // A rotten floor's edges lie on the 20 cm grid, so that the plank built over its cells neither leaves a gap at an edge nor stands over a
+    // cell that is not rotten.
+    [TestCase]
+    public void EachRottenFloorLiesOnWholeCells()
+    {
+        foreach(var (name,f,r,_) in World.StationRotten)
+        {
+            foreach(float edge in new[]{r.Position.X-World.StationX0,r.End.X-World.StationX0,r.Position.Y-World.StationZ0,r.End.Y-World.StationZ0})
+                AssertThat(MathF.Abs(edge/World.StationCell-MathF.Round(edge/World.StationCell))).OverrideFailureMessage($"{name} has an edge off the cell grid, {edge:F3} m from its corner").IsLess(.001f);
+        }
+    }
+    // A stair's top meets the floor above where that floor's cells begin: its end is on the grid, not in the middle of a cell that rounds
+    // away from it (a top 10 cm short of the floor left a groove across the stair's head).
+    [TestCase]
+    public void EachStairsTopLiesOnTheCellGridWhereItsFloorBegins()
+    {
+        foreach(var s in World.StationStairs)
+        {
+            float top=s.Foot.X==s.Top.X?s.Top.Y:s.Top.X,origin=s.Foot.X==s.Top.X?World.StationZ0:World.StationX0,cells=(top-origin)/World.StationCell;
+            AssertThat(MathF.Abs(cells-MathF.Round(cells))).OverrideFailureMessage($"{s.Name}'s top {top} is {cells:F2} cells from the grid's origin").IsLess(.01f);
+        }
+    }
+    // A stair's slab is no narrower than the well the cells cut for it: a side half a cell off the grid can round the well a cell
+    // wider than the slab, which left a slit down each side of two flights.
+    [TestCase]
+    public void EachStairsSlabIsNoNarrowerThanItsWell()
+    {
+        foreach(var s in World.StationStairs)
+        {
+            bool north=s.Foot.X==s.Top.X;var (i0,j0,i1,j1)=World.Cells(World.StairWell(s));float middle=north?s.Foot.X:s.Foot.Y,origin=north?World.StationX0:World.StationZ0;
+            float low=origin+(north?i0:j0)*World.StationCell,high=origin+(north?i1:j1)*World.StationCell;
+            AssertThat(low>=middle-s.Half-.001f&&high<=middle+s.Half+.001f).OverrideFailureMessage($"{s.Name}'s well runs {low:F2} to {high:F2} across, its slab {middle-s.Half:F2} to {middle+s.Half:F2}").IsTrue();
+        }
+    }
     [TestCase]
     public void EveryPlaceLeadsBackToAStarwellOrADoorOut()
     {

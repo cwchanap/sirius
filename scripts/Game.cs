@@ -104,7 +104,7 @@ public partial class Game : Node3D
         {
             var (place,well,_)=Hoshikawa.World.SavePoints[i];var mouth=new Vector3(well.X,Hoshikawa.World.SavePointLevel(i)+1.15f,well.Y);
             var glow=Glow(this,"Save point glow "+place,new QuadMesh(),mouth,Fx(Hoshikawa.World.Jade,1.6f,Soft,true));glow.Scale=Vector3.One*1.6f;savePointGlows.Add(glow);
-            AddChild(new OmniLight3D {Name="Save point light "+place,Position=mouth,LightColor=Hoshikawa.World.Jade,LightEnergy=1.4f,OmniRange=5});
+            AddChild(new OmniLight3D {Name="Save point light "+place,Position=mouth,LightColor=Hoshikawa.World.Jade,LightEnergy=1.4f,OmniRange=5,ShadowEnabled=Hoshikawa.World.StationBuilding.HasPoint(Hoshikawa.World.StationFrame(mouth))});
         }
         cameraRig=new Node3D {Position=Player.Position+Vector3.Up*1.3f};AddChild(cameraRig);
         spring=new SpringArm3D {SpringLength=7.5f,Margin=.25f,CollisionMask=1|Hoshikawa.World.CameraLayer,Shape=new SphereShape3D {Radius=.2f}};cameraRig.AddChild(spring);
