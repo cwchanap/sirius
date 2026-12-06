@@ -437,6 +437,18 @@ public class StationTest
             AssertThat(MathF.Abs(cells-MathF.Round(cells))).OverrideFailureMessage($"{s.Name}'s top {top} is {cells:F2} cells from the grid's origin").IsLess(.01f);
         }
     }
+    // A stair's slab is no narrower than the well the cells cut for it: a side half a cell off the grid can round the well a cell
+    // wider than the slab, which left a slit down each side of two flights.
+    [TestCase]
+    public void EachStairsSlabIsNoNarrowerThanItsWell()
+    {
+        foreach(var s in World.StationStairs)
+        {
+            bool north=s.Foot.X==s.Top.X;var (i0,j0,i1,j1)=World.Cells(World.StairWell(s));float middle=north?s.Foot.X:s.Foot.Y,origin=north?World.StationX0:World.StationZ0;
+            float low=origin+(north?i0:j0)*World.StationCell,high=origin+(north?i1:j1)*World.StationCell;
+            AssertThat(low>=middle-s.Half-.001f&&high<=middle+s.Half+.001f).OverrideFailureMessage($"{s.Name}'s well runs {low:F2} to {high:F2} across, its slab {middle-s.Half:F2} to {middle+s.Half:F2}").IsTrue();
+        }
+    }
     [TestCase]
     public void EveryPlaceLeadsBackToAStarwellOrADoorOut()
     {
